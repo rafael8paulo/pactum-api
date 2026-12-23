@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import jakarta.servlet.http.Cookie;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -35,6 +35,8 @@ class MultitenancyIsolationIT {
     @Autowired
     private MockMvc mockMvc;
 
+    private static final String COOKIE_DE_SESSAO = "SESSION";
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -47,18 +49,18 @@ class MultitenancyIsolationIT {
                 .andExpect(status().isCreated());
     }
 
-    private MockHttpSession login(String email, String senha) throws Exception {
+    private Cookie login(String email, String senha) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
                         .param("email", email)
                         .param("senha", senha))
                 .andExpect(status().isOk())
                 .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie(COOKIE_DE_SESSAO);
     }
 
-    private String criarDespesa(MockHttpSession session) throws Exception {
+    private String criarDespesa(Cookie session) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/despesas")
-                        .session(session)
+                        .cookie(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -81,13 +83,13 @@ class MultitenancyIsolationIT {
         cadastrar("a@isolation.com", "senha123");
         cadastrar("b@isolation.com", "senha123");
 
-        MockHttpSession sessionA = login("a@isolation.com", "senha123");
+        Cookie sessionA = login("a@isolation.com", "senha123");
         String despesaId = criarDespesa(sessionA);
 
-        MockHttpSession sessionB = login("b@isolation.com", "senha123");
+        Cookie sessionB = login("b@isolation.com", "senha123");
 
         mockMvc.perform(patch("/api/v1/despesas/{id}/status", despesaId)
-                        .session(sessionB)
+                        .cookie(sessionB)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"status":"PAGA"}
@@ -100,12 +102,12 @@ class MultitenancyIsolationIT {
         cadastrar("a2@isolation.com", "senha123");
         cadastrar("b2@isolation.com", "senha123");
 
-        MockHttpSession sessionA = login("a2@isolation.com", "senha123");
+        Cookie sessionA = login("a2@isolation.com", "senha123");
         String despesaId = criarDespesa(sessionA);
 
-        MockHttpSession sessionB = login("b2@isolation.com", "senha123");
+        Cookie sessionB = login("b2@isolation.com", "senha123");
 
-        mockMvc.perform(delete("/api/v1/despesas/{id}", despesaId).session(sessionB))
+        mockMvc.perform(delete("/api/v1/despesas/{id}", despesaId).cookie(sessionB))
                 .andExpect(status().isNotFound());
     }
 
@@ -114,13 +116,13 @@ class MultitenancyIsolationIT {
         cadastrar("a3@isolation.com", "senha123");
         cadastrar("b3@isolation.com", "senha123");
 
-        MockHttpSession sessionA = login("a3@isolation.com", "senha123");
+        Cookie sessionA = login("a3@isolation.com", "senha123");
         criarDespesa(sessionA);
 
-        MockHttpSession sessionB = login("b3@isolation.com", "senha123");
+        Cookie sessionB = login("b3@isolation.com", "senha123");
 
         MvcResult result = mockMvc.perform(get("/api/v1/despesas")
-                        .session(sessionB)
+                        .cookie(sessionB)
                         .param("competencia", "2025-07"))
                 .andExpect(status().isOk())
                 .andReturn();
