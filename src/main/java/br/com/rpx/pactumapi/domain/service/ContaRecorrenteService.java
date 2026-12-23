@@ -55,6 +55,7 @@ public class ContaRecorrenteService implements
                 contaRecorrente.categoria(), contaRecorrente.diaVencimento(), contaRecorrente.competenciaInicio(),
                 contaRecorrente.competenciaFim(), StatusContaRecorrente.ATIVA, usuarioId,
                 contaRecorrente.frequencia(), contaRecorrente.formaPagamentoId(), contaRecorrente.dataBaseCobranca());
+        comUsuario.validarLimiteDeVigencia();
         ContaRecorrente salva = salvarPort.salvar(comUsuario);
         HistoricoValorRecorder.registrarCadastro(salva, salvarHistoricoValorPort);
         return salva;
@@ -73,6 +74,7 @@ public class ContaRecorrenteService implements
                 contaRecorrente.categoria(), contaRecorrente.diaVencimento(), contaRecorrente.competenciaInicio(),
                 contaRecorrente.competenciaFim(), existente.status(), usuarioId,
                 contaRecorrente.frequencia(), contaRecorrente.formaPagamentoId(), contaRecorrente.dataBaseCobranca());
+        editada.validarLimiteDeVigencia();
         ContaRecorrente salva = salvarPort.salvar(editada);
         HistoricoValorRecorder.registrarReajusteSeNecessario(existente, salva, buscarHistoricoValorPort, salvarHistoricoValorPort);
         return salva;

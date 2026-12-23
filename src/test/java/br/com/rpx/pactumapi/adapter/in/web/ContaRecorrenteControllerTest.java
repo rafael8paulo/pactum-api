@@ -280,4 +280,21 @@ class ContaRecorrenteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.proximasCobrancas[0].contaRecorrenteId").value(ID.toString()));
     }
+
+    @Test
+    void deve_retornar422_quando_vigencia_esta_fora_do_limite() throws Exception {
+        var erro = new IllegalArgumentException("A vigência deve estar entre 2000-01 e 2100-12");
+        when(cadastrarUseCase.cadastrar(any(), any())).thenThrow(erro);
+        when(editarUseCase.editar(any(), any(), any())).thenThrow(erro);
+        when(gerarLoteLancamentosUseCase.gerarTodos(any(), any())).thenThrow(erro);
+
+        for (var requisicao : List.of(
+                post("/api/v1/contas-recorrentes").contentType(MediaType.APPLICATION_JSON).content(PAYLOAD_VALIDO),
+                put("/api/v1/contas-recorrentes/{id}", ID).contentType(MediaType.APPLICATION_JSON).content(PAYLOAD_VALIDO),
+                post("/api/v1/contas-recorrentes/{id}/gerar-todos", ID))) {
+            mockMvc.perform(requisicao)
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.message").value(erro.getMessage()));
+        }
+    }
 }

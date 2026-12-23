@@ -35,6 +35,7 @@ public class GerarLoteLancamentosRecorrentesService implements GerarLoteLancamen
     @Override
     public List<Despesa> gerarTodos(UUID contaRecorrenteId, UUID usuarioId) {
         ContaRecorrente conta = buscarPorIdEValidarDono(contaRecorrenteId, usuarioId);
+        conta.validarLimiteDeVigencia();
         if (conta.status() != StatusContaRecorrente.ATIVA) {
             return List.of();
         }

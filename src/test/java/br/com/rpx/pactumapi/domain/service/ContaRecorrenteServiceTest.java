@@ -212,4 +212,40 @@ class ContaRecorrenteServiceTest {
         assertThatThrownBy(() -> service.remover(id, outroUsuario))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
     }
+
+    private ContaRecorrente contaForaDoLimite(UUID id, StatusContaRecorrente status) {
+        return new ContaRecorrente(id, "Antiga", new BigDecimal("10.00"), CategoriaDespesa.OUTROS, null,
+                YearMonth.of(1, 1), null, status, usuarioId, FrequenciaCobranca.MENSAL, null, LocalDate.of(1, 1, 1));
+    }
+
+    @Test
+    void deve_nao_salvar_ao_cadastrar_fora_do_limite_de_vigencia() {
+        assertThatThrownBy(() -> service.cadastrar(contaForaDoLimite(null, StatusContaRecorrente.ATIVA), usuarioId))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(salvarPort, never()).salvar(any());
+        verify(salvarHistoricoValorPort, never()).salvar(any());
+    }
+
+    @Test
+    void deve_nao_salvar_ao_editar_para_fora_do_limite_de_vigencia() {
+        UUID id = UUID.randomUUID();
+        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
+
+        assertThatThrownBy(() -> service.editar(id, contaForaDoLimite(null, StatusContaRecorrente.ATIVA), usuarioId))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(salvarPort, never()).salvar(any());
+    }
+
+    @Test
+    void deve_listar_e_desativar_conta_antiga_fora_do_limite() {
+        UUID id = UUID.randomUUID();
+        ContaRecorrente antiga = contaForaDoLimite(id, StatusContaRecorrente.ATIVA);
+        when(buscarPort.buscarPorFiltros(null, usuarioId)).thenReturn(List.of(antiga));
+        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(antiga));
+        when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.listar(null, usuarioId)).containsExactly(antiga);
+        assertThat(service.atualizar(id, StatusContaRecorrente.PAUSADA, usuarioId).status())
+                .isEqualTo(StatusContaRecorrente.PAUSADA);
+    }
 }
