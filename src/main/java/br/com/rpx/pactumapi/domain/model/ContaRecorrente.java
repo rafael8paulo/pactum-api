@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public record ContaRecorrente(
         LocalDate dataBaseCobranca
 ) {
     private static final int ESCALA_MONETARIA = 2;
+    public static final YearMonth VIGENCIA_MINIMA = YearMonth.of(2000, 1);
+    public static final YearMonth VIGENCIA_MAXIMA = YearMonth.of(2100, 12);
+    public static final int MAXIMO_COMPETENCIAS_VIGENCIA = 600;
 
     public ContaRecorrente {
         if (competenciaFim != null && competenciaFim.isBefore(competenciaInicio)) {
@@ -31,6 +35,26 @@ public record ContaRecorrente(
                 && !YearMonth.from(dataBaseCobranca).equals(competenciaInicio)) {
             throw new IllegalArgumentException("dataBaseCobranca deve estar dentro do mês de competenciaInicio");
         }
+    }
+
+    /**
+     * Chamada explicitamente na escrita e na geração em lote. Não fica no construtor para que
+     * contas antigas fora do limite continuem podendo ser lidas, desativadas e corrigidas.
+     */
+    public void validarLimiteDeVigencia() {
+        if (foraDoIntervalo(competenciaInicio) || (competenciaFim != null && foraDoIntervalo(competenciaFim))) {
+            throw new IllegalArgumentException(
+                    "A vigência deve estar entre %s e %s".formatted(VIGENCIA_MINIMA, VIGENCIA_MAXIMA));
+        }
+        if (competenciaFim != null
+                && ChronoUnit.MONTHS.between(competenciaInicio, competenciaFim) >= MAXIMO_COMPETENCIAS_VIGENCIA) {
+            throw new IllegalArgumentException(
+                    "A vigência deve ter no máximo %d competências".formatted(MAXIMO_COMPETENCIAS_VIGENCIA));
+        }
+    }
+
+    private static boolean foraDoIntervalo(YearMonth competencia) {
+        return competencia.isBefore(VIGENCIA_MINIMA) || competencia.isAfter(VIGENCIA_MAXIMA);
     }
 
     public boolean cobreCompetencia(YearMonth competencia) {

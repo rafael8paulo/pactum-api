@@ -178,4 +178,39 @@ class ContaRecorrenteTest {
         assertThat(conta.custoMensal()).isEqualByComparingTo(new BigDecimal("50.00")
                 .multiply(new BigDecimal("52")).divide(new BigDecimal("12"), 2, java.math.RoundingMode.HALF_UP));
     }
+
+    private static ContaRecorrente contaComVigencia(YearMonth inicio, YearMonth fim) {
+        return new ContaRecorrente(UUID.randomUUID(), "Conta", new BigDecimal("10.00"),
+                CategoriaDespesa.OUTROS, null, inicio, fim, StatusContaRecorrente.ATIVA,
+                UUID.randomUUID(), FrequenciaCobranca.MENSAL, null, inicio.atDay(1));
+    }
+
+    @Test
+    void deve_aceitar_vigencia_nos_extremos_do_intervalo() {
+        contaComVigencia(YearMonth.of(2000, 1), null).validarLimiteDeVigencia();
+        contaComVigencia(YearMonth.of(2100, 12), YearMonth.of(2100, 12)).validarLimiteDeVigencia();
+    }
+
+    @Test
+    void deve_recusar_competencia_fora_do_intervalo() {
+        for (ContaRecorrente conta : java.util.List.of(
+                contaComVigencia(YearMonth.of(1999, 12), null),
+                contaComVigencia(YearMonth.of(2101, 1), null),
+                contaComVigencia(YearMonth.of(2090, 1), YearMonth.of(2101, 1)))) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(conta::validarLimiteDeVigencia)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("entre 2000-01 e 2100-12");
+        }
+    }
+
+    @Test
+    void deve_aceitar_600_competencias_e_recusar_601() {
+        YearMonth inicio = YearMonth.of(2000, 1);
+        contaComVigencia(inicio, inicio.plusMonths(599)).validarLimiteDeVigencia();
+
+        org.assertj.core.api.Assertions
+                .assertThatThrownBy(() -> contaComVigencia(inicio, inicio.plusMonths(600)).validarLimiteDeVigencia())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("600 competências");
+    }
 }

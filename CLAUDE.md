@@ -64,8 +64,11 @@ config/           → beans Spring, configurações gerais
 # Rodar todos os testes
 ./mvnw test
 
+# Rodar unitários e integração
+./mvnw verify
+
 # Rodar um teste de integração específico
-./mvnw test -Dtest=NomeDaClasseIT
+./mvnw verify -Dit.test=NomeDaClasseIT
 
 # Documentação interativa
 # Swagger UI disponível em: /swagger-ui.html
@@ -81,13 +84,13 @@ A aplicação roda em produção via imagem Docker multi-stage (`maven:3.9-eclip
 
 Todo push em `master` dispara `.github/workflows/deploy.yml`, em 3 jobs sequenciais (`needs`):
 
-1. **test** — `./mvnw test` como gate; falha o pipeline (sem publicar imagem nem deployar) se algum teste quebrar.
+1. **test** — `./mvnw verify` como gate (unitários e integração); falha o pipeline (sem publicar imagem nem deployar) se algum teste quebrar.
 2. **build-and-push** — builda a imagem a partir do `Dockerfile` e publica no GHCR (`ghcr.io/rafael8paulo/pactum-api`) com as tags `latest` e `${{ github.sha }}`.
 3. **deploy** — dispara o deploy da aplicação no **Dokploy** (via API) e aguarda o deployment concluir; se o Dokploy reportar erro, o job falha e imprime os logs do deployment.
 
 O Dokploy é o plano de controle de deploy na VPS: recebe o gatilho, puxa a imagem nova do GHCR, recria o container com health check e mantém histórico e rollback pela própria UI. Não há mais SSH nem `docker compose` manual no pipeline. O token do GHCR usa o `GITHUB_TOKEN` automático do workflow (`permissions: packages: write`).
 
-**Testes de integração (`*IT.java`) não rodam neste pipeline** — dependem de Postgres/Testcontainers não provisionados em CI; ficam para uma iteração futura.
+**Testes de integração (`*IT.java`)** rodam no `mvn verify` pelo `maven-failsafe-plugin`, usando H2 em memória (não precisam de Postgres).
 
 ---
 

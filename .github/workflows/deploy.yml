@@ -23,7 +23,7 @@ jobs:
           cache: maven
 
       - name: Run tests
-        run: ./mvnw test -B
+        run: ./mvnw verify -B
 
   deploy:
     needs: test

@@ -169,4 +169,14 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         assertThat(resultado).isEmpty();
         verify(salvarDespesaPort, never()).salvar(any());
     }
+
+    @Test
+    void deve_recusar_conta_antiga_fora_do_limite_sem_criar_despesas() {
+        ContaRecorrente conta = contaFixture(YearMonth.of(1, 1), null, StatusContaRecorrente.ATIVA);
+        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+
+        assertThatThrownBy(() -> service.gerarTodos(contaId, usuarioId))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(salvarDespesaPort, never()).salvar(any());
+    }
 }
