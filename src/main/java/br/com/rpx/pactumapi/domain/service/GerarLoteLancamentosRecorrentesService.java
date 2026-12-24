@@ -55,7 +55,7 @@ public class GerarLoteLancamentosRecorrentesService implements GerarLoteLancamen
     }
 
     private ContaRecorrente buscarPorIdEValidarDono(UUID id, UUID usuarioId) {
-        ContaRecorrente existente = buscarContasRecorrentesPort.buscarPorId(id)
+        ContaRecorrente existente = buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(id)
                 .orElseThrow(() -> new ContaRecorrenteNaoEncontradaException(id));
         if (!existente.usuarioId().equals(usuarioId)) {
             throw new ContaRecorrenteNaoEncontradaException(id);

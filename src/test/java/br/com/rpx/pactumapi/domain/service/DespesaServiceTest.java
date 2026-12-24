@@ -1,6 +1,7 @@
 package br.com.rpx.pactumapi.domain.service;
 
 import br.com.rpx.pactumapi.domain.exception.DespesaNaoEncontradaException;
+import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -17,11 +18,13 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -92,6 +95,54 @@ class DespesaServiceTest {
 
         assertThatThrownBy(() -> service.atualizar(id, StatusDespesa.PAGA, outroUsuario))
                 .isInstanceOf(DespesaNaoEncontradaException.class);
+    }
+
+    @Test
+    void deve_recusar_edicao_para_competencia_ocupada_pela_mesma_conta() {
+        Despesa existente = vinculada();
+        when(buscarPort.buscarPorId(existente.id())).thenReturn(Optional.of(existente));
+        when(buscarPort.competenciasGeradas(existente.contaRecorrenteId()))
+                .thenReturn(Set.of(YearMonth.of(2025, 7), YearMonth.of(2025, 8)));
+
+        assertThatThrownBy(() -> service.editar(existente.id(), noMes(existente, YearMonth.of(2025, 8)), usuarioId))
+                .isInstanceOf(LancamentoDuplicadoException.class)
+                .hasMessage("Já existe um lançamento desta conta recorrente nesse mês");
+        verify(salvarPort, never()).salvar(any());
+    }
+
+    @Test
+    void deve_editar_para_competencia_livre_mantendo_o_vinculo() {
+        Despesa existente = vinculada();
+        when(buscarPort.buscarPorId(existente.id())).thenReturn(Optional.of(existente));
+        when(buscarPort.competenciasGeradas(existente.contaRecorrenteId())).thenReturn(Set.of(YearMonth.of(2025, 7)));
+        when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Despesa resultado = service.editar(existente.id(), noMes(existente, YearMonth.of(2025, 8)), usuarioId);
+
+        assertThat(resultado.competencia()).isEqualTo(YearMonth.of(2025, 8));
+        assertThat(resultado.contaRecorrenteId()).isEqualTo(existente.contaRecorrenteId());
+    }
+
+    @Test
+    void deve_editar_sem_mudar_a_competencia_sem_consultar_os_meses_gerados() {
+        Despesa existente = vinculada();
+        when(buscarPort.buscarPorId(existente.id())).thenReturn(Optional.of(existente));
+        when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.editar(existente.id(), noMes(existente, existente.competencia()), usuarioId);
+
+        verify(buscarPort, never()).competenciasGeradas(any());
+        verify(salvarPort).salvar(any());
+    }
+
+    private Despesa vinculada() {
+        return new Despesa(UUID.randomUUID(), "Aluguel", new BigDecimal("100.00"), StatusDespesa.PENDENTE,
+                YearMonth.of(2025, 7), CategoriaDespesa.OUTROS, usuarioId, UUID.randomUUID());
+    }
+
+    private Despesa noMes(Despesa despesa, YearMonth competencia) {
+        return new Despesa(null, despesa.descricao(), despesa.valor(), despesa.status(),
+                competencia, despesa.categoria(), null, null);
     }
 
     @Test

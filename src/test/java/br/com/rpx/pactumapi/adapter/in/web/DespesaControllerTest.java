@@ -2,6 +2,7 @@ package br.com.rpx.pactumapi.adapter.in.web;
 
 import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
 import br.com.rpx.pactumapi.domain.exception.DespesaNaoEncontradaException;
+import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -64,6 +65,17 @@ class DespesaControllerTest {
               "categoria": "FINANCIAMENTO"
             }
             """;
+
+    @Test
+    void deve_retornar409_com_explicacao_ao_editar_para_competencia_ocupada() throws Exception {
+        when(editarUseCase.editar(any(), any(), any())).thenThrow(new LancamentoDuplicadoException());
+
+        mockMvc.perform(put("/api/v1/despesas/{id}", ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PAYLOAD_VALIDO))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Já existe um lançamento desta conta recorrente nesse mês"));
+    }
 
     @BeforeEach
     void setup() {

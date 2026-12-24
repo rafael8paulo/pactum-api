@@ -85,11 +85,17 @@ config/           → beans Spring, configurações gerais
 - **Testes:** `src/test/resources/application.properties` substitui o de `src/main`; repita lá o que mudar o comportamento do JPA. `DesempenhoIT` falha se o número de consultas crescer com os dados.
 - **E-mail:** gravado em minúsculas (`Usuario.normalizarEmail`). Antes de aplicar a `V6`, confira duplicados: `SELECT LOWER(TRIM(email)), COUNT(*) FROM usuarios GROUP BY 1 HAVING COUNT(*) > 1;`
 
+## Transações
+
+- **Cada caso de uso é uma transação:** `@UseCase` já inclui `@Transactional`; não anote serviços nem repositórios. O domínio segue sem importar Spring.
+- **Desfazer:** só `RuntimeException` e `Error` desfazem a transação.
+- **Ordem de envio do Hibernate:** dentro da transação, as inserções vão para o banco antes das atualizações. Se uma linha precisa ser atualizada antes de outra ser inserida (ex.: encerrar o valor vigente do histórico), o adaptador grava com `saveAndFlush`. O H2 não acusa esse erro; valide no PostgreSQL.
+
 ---
 
 ## 4. Deploy
 
-A aplicação roda em produção via imagem Docker multi-stage (`maven:3.9-eclipse-temurin-17` → `eclipse-temurin:17-jre-alpine`), publicada no GHCR. O schema do PostgreSQL é versionado via Flyway (`src/main/resources/db/migration`) — não há necessidade de rodar nada manualmente, o Flyway aplica as migrations pendentes no boot da API.
+A aplicação roda em produção via imagem Docker multi-stage (`maven:3.9-eclipse-temurin-17` → `eclipse-temurin:17-jre-alpine`), publicada no GHCR. O schema do PostgreSQL é versionado via Flyway (`src/main/resources/db/migration`; o que o H2 dos testes não entende, como índice parcial, vai em `db/migration-postgresql`, incluída só pela configuração principal e validada no Docker; a numeração é única entre as duas pastas) — não há necessidade de rodar nada manualmente, o Flyway aplica as migrations pendentes no boot da API.
 
 ### Deploy automático via GitHub Actions
 

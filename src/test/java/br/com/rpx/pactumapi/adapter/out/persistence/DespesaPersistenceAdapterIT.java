@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 @Import(DespesaPersistenceAdapter.class)
@@ -73,6 +75,32 @@ class DespesaPersistenceAdapterIT {
 
         assertThat(resultado).hasSize(1);
         assertThat(resultado.get(0).descricao()).isEqualTo("Teste");
+    }
+
+    @Test
+    void deve_recusar_segunda_despesa_da_mesma_conta_e_competencia() {
+        UUID contaRecorrenteId = UUID.randomUUID();
+        adapter.salvar(gerada(contaRecorrenteId));
+        repository.flush();
+
+        assertThatThrownBy(() -> {
+            adapter.salvar(gerada(contaRecorrenteId));
+            repository.flush();
+        }).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void deve_aceitar_despesas_comuns_iguais() {
+        adapter.salvar(novaDespesa());
+        adapter.salvar(novaDespesa());
+        repository.flush();
+
+        assertThat(repository.count()).isEqualTo(2);
+    }
+
+    private Despesa gerada(UUID contaRecorrenteId) {
+        return new Despesa(null, "Streaming", new BigDecimal("39.90"), StatusDespesa.PENDENTE,
+                YearMonth.of(2026, 8), CategoriaDespesa.LAZER, usuarioId, contaRecorrenteId);
     }
 
     @Test

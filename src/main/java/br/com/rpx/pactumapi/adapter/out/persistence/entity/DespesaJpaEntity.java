@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,7 +18,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "despesas")
+@Table(name = "despesas", uniqueConstraints = @UniqueConstraint(
+        name = "despesas_conta_competencia_uk", columnNames = {"conta_recorrente_id", "competencia"}))
 @Getter
 @Setter
 @NoArgsConstructor

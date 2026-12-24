@@ -6,6 +6,7 @@ import br.com.rpx.pactumapi.domain.exception.ContaRecorrenteNaoEncontradaExcepti
 import br.com.rpx.pactumapi.domain.exception.DespesaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.EmailJaCadastradoException;
 import br.com.rpx.pactumapi.domain.exception.FormaPagamentoNaoEncontradaException;
+import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.exception.MetaEconomiaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.ReceitaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.RegraDeNegocioException;
@@ -85,9 +86,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(new ErrorResponse(LocalDateTime.now(), status.value(), message, path));
     }
 
-    @ExceptionHandler(EmailJaCadastradoException.class)
-    public ResponseEntity<ErrorResponse> handleEmailJaCadastrado(
-            EmailJaCadastradoException ex, HttpServletRequest request) {
+    @ExceptionHandler({EmailJaCadastradoException.class, LancamentoDuplicadoException.class})
+    public ResponseEntity<ErrorResponse> handleJaExiste(RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 

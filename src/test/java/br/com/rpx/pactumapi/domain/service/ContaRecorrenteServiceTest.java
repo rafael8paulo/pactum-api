@@ -117,7 +117,7 @@ class ContaRecorrenteServiceTest {
         UUID id = UUID.randomUUID();
         ContaRecorrente existente = contaFixture(id, StatusContaRecorrente.PAUSADA);
         ContaRecorrente novosValores = contaFixture(null, StatusContaRecorrente.ATIVA);
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(existente));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(existente));
         when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
 
         ContaRecorrente resultado = service.editar(id, novosValores, usuarioId);
@@ -131,7 +131,7 @@ class ContaRecorrenteServiceTest {
         UUID id = UUID.randomUUID();
         ContaRecorrente existente = contaFixture(id, StatusContaRecorrente.ATIVA, new BigDecimal("39.90"), null);
         ContaRecorrente novosValores = contaFixture(null, StatusContaRecorrente.ATIVA, new BigDecimal("44.90"), null);
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(existente));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(existente));
         when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
         when(buscarHistoricoValorPort.buscarVigente(id)).thenReturn(Optional.of(
                 new HistoricoValorContaRecorrente(UUID.randomUUID(), id, new BigDecimal("39.90"), LocalDate.of(2026, 1, 10), null)));
@@ -146,7 +146,7 @@ class ContaRecorrenteServiceTest {
         UUID id = UUID.randomUUID();
         ContaRecorrente existente = contaFixture(id, StatusContaRecorrente.ATIVA, new BigDecimal("39.90"), null);
         ContaRecorrente novosValores = contaFixture(null, StatusContaRecorrente.ATIVA, new BigDecimal("39.90"), null);
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(existente));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(existente));
         when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.editar(id, novosValores, usuarioId);
@@ -157,7 +157,7 @@ class ContaRecorrenteServiceTest {
     @Test
     void deve_lancar_exception_ao_editar_conta_inexistente() {
         UUID id = UUID.randomUUID();
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.empty());
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.editar(id, contaFixture(null, StatusContaRecorrente.ATIVA), usuarioId))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
@@ -167,7 +167,7 @@ class ContaRecorrenteServiceTest {
     void deve_lancar_exception_ao_editar_conta_de_outro_usuario() {
         UUID id = UUID.randomUUID();
         UUID outroUsuario = UUID.randomUUID();
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
 
         assertThatThrownBy(() -> service.editar(id, contaFixture(null, StatusContaRecorrente.ATIVA), outroUsuario))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
@@ -176,7 +176,7 @@ class ContaRecorrenteServiceTest {
     @Test
     void deve_pausar_conta_recorrente() {
         UUID id = UUID.randomUUID();
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
         when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
 
         ContaRecorrente resultado = service.atualizar(id, StatusContaRecorrente.PAUSADA, usuarioId);
@@ -187,7 +187,7 @@ class ContaRecorrenteServiceTest {
     @Test
     void deve_lancar_exception_ao_atualizar_status_de_conta_inexistente() {
         UUID id = UUID.randomUUID();
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.empty());
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.atualizar(id, StatusContaRecorrente.PAUSADA, usuarioId))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
@@ -229,7 +229,7 @@ class ContaRecorrenteServiceTest {
     @Test
     void deve_nao_salvar_ao_editar_para_fora_do_limite_de_vigencia() {
         UUID id = UUID.randomUUID();
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(contaFixture(id, StatusContaRecorrente.ATIVA)));
 
         assertThatThrownBy(() -> service.editar(id, contaForaDoLimite(null, StatusContaRecorrente.ATIVA), usuarioId))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -241,7 +241,7 @@ class ContaRecorrenteServiceTest {
         UUID id = UUID.randomUUID();
         ContaRecorrente antiga = contaForaDoLimite(id, StatusContaRecorrente.ATIVA);
         when(buscarPort.buscarPorFiltros(null, usuarioId)).thenReturn(List.of(antiga));
-        when(buscarPort.buscarPorId(id)).thenReturn(Optional.of(antiga));
+        when(buscarPort.buscarPorIdParaAtualizacao(id)).thenReturn(Optional.of(antiga));
         when(salvarPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThat(service.listar(null, usuarioId)).containsExactly(antiga);

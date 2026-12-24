@@ -18,6 +18,7 @@ import br.com.rpx.pactumapi.domain.port.out.SalvarContaRecorrentePort;
 import br.com.rpx.pactumapi.domain.port.out.SalvarHistoricoValorPort;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @UseCase
@@ -69,7 +70,7 @@ public class ContaRecorrenteService implements
 
     @Override
     public ContaRecorrente editar(UUID id, ContaRecorrente contaRecorrente, UUID usuarioId) {
-        ContaRecorrente existente = buscarPorIdEValidarDono(id, usuarioId);
+        ContaRecorrente existente = travarEValidarDono(id, usuarioId);
         validarFormaPagamento(contaRecorrente.formaPagamentoId(), usuarioId);
         ContaRecorrente editada = new ContaRecorrente(id, contaRecorrente.descricao(), contaRecorrente.valorPadrao(),
                 contaRecorrente.categoria(), contaRecorrente.diaVencimento(), contaRecorrente.competenciaInicio(),
@@ -83,7 +84,7 @@ public class ContaRecorrenteService implements
 
     @Override
     public ContaRecorrente atualizar(UUID id, StatusContaRecorrente status, UUID usuarioId) {
-        ContaRecorrente existente = buscarPorIdEValidarDono(id, usuarioId);
+        ContaRecorrente existente = travarEValidarDono(id, usuarioId);
         ContaRecorrente atualizada = new ContaRecorrente(existente.id(), existente.descricao(), existente.valorPadrao(),
                 existente.categoria(), existente.diaVencimento(), existente.competenciaInicio(),
                 existente.competenciaFim(), status, usuarioId,
@@ -109,8 +110,16 @@ public class ContaRecorrenteService implements
         }
     }
 
+    private ContaRecorrente travarEValidarDono(UUID id, UUID usuarioId) {
+        return validarDono(buscarPort.buscarPorIdParaAtualizacao(id), id, usuarioId);
+    }
+
     private ContaRecorrente buscarPorIdEValidarDono(UUID id, UUID usuarioId) {
-        ContaRecorrente existente = buscarPort.buscarPorId(id)
+        return validarDono(buscarPort.buscarPorId(id), id, usuarioId);
+    }
+
+    private ContaRecorrente validarDono(Optional<ContaRecorrente> encontrada, UUID id, UUID usuarioId) {
+        ContaRecorrente existente = encontrada
                 .orElseThrow(() -> new ContaRecorrenteNaoEncontradaException(id));
         if (!existente.usuarioId().equals(usuarioId)) {
             throw new ContaRecorrenteNaoEncontradaException(id);

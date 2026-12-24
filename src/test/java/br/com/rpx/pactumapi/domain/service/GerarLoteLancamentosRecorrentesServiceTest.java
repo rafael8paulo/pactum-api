@@ -53,7 +53,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_gerar_uma_despesa_por_competencia_no_intervalo_fechado() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 4), StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
@@ -67,7 +67,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void deve_cortar_geracao_no_mes_atual_para_conta_indefinida() {
         YearMonth mesAtual = YearMonth.now();
         ContaRecorrente conta = contaFixture(mesAtual.minusMonths(2), null, StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
@@ -81,7 +81,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void deve_gerar_ate_competenciaFim_futuro() {
         YearMonth mesAtual = YearMonth.now();
         ContaRecorrente conta = contaFixture(mesAtual, mesAtual.plusMonths(3), StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
@@ -93,7 +93,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void segunda_chamada_nao_duplica_despesas_ja_geradas() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(buscarDespesasPort.competenciasGeradas(contaId))
                 .thenReturn(Set.of(YearMonth.of(2026, 1), YearMonth.of(2026, 2), YearMonth.of(2026, 3)));
 
@@ -106,7 +106,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_gerar_so_as_competencias_que_faltam() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(buscarDespesasPort.competenciasGeradas(contaId)).thenReturn(Set.of(YearMonth.of(2026, 2)));
         when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -117,7 +117,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_retornar_lista_vazia_para_conta_pausada() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.PAUSADA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -128,7 +128,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_retornar_lista_vazia_para_conta_encerrada() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ENCERRADA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -138,7 +138,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
 
     @Test
     void deve_lancar_excecao_para_conta_inexistente() {
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.empty());
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.gerarTodos(contaId, usuarioId))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
@@ -147,7 +147,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_lancar_excecao_para_conta_de_outro_usuario() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
 
         assertThatThrownBy(() -> service.gerarTodos(contaId, UUID.randomUUID()))
                 .isInstanceOf(ContaRecorrenteNaoEncontradaException.class);
@@ -157,7 +157,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void deve_gerar_despesas_apenas_nos_meses_do_ciclo_trimestral() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 7), StatusContaRecorrente.ATIVA,
                 FrequenciaCobranca.TRIMESTRAL);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
         when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
@@ -170,7 +170,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void nao_deve_gerar_nenhuma_despesa_para_conta_semanal() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 4), StatusContaRecorrente.ATIVA,
                 FrequenciaCobranca.SEMANAL);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -181,7 +181,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     @Test
     void deve_recusar_conta_antiga_fora_do_limite_sem_criar_despesas() {
         ContaRecorrente conta = contaFixture(YearMonth.of(1, 1), null, StatusContaRecorrente.ATIVA);
-        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarContasRecorrentesPort.buscarPorIdParaAtualizacao(contaId)).thenReturn(Optional.of(conta));
 
         assertThatThrownBy(() -> service.gerarTodos(contaId, usuarioId))
                 .isInstanceOf(IllegalArgumentException.class);
