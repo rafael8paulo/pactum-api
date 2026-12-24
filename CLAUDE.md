@@ -93,6 +93,16 @@ config/           → beans Spring, configurações gerais
 
 ---
 
+## Telegram: alertas da meta
+
+- **Variáveis:** `TELEGRAM_BOT_TOKEN` liga a integração; vazia, a API sobe sem falar com o Telegram e o site mostra "indisponível". `TELEGRAM_BOT_USERNAME` (padrão `pactum_financas_bot`) monta o link de conexão e precisa ser o nome do bot dono do token.
+- **Um consumidor por token:** o long polling do mesmo token em dois processos gera erro 409 e as mensagens se dividem entre eles. Nunca use o token de produção fora da produção.
+- **Bot de desenvolvimento:** crie um segundo bot no @BotFather (`/newbot`) e rode, na raiz do monorepo, `TELEGRAM_BOT_TOKEN=<token> TELEGRAM_BOT_USERNAME=<nome_do_bot> docker compose -f docker-compose.local.yml up -d --build --wait postgres api frontend`. Depois entre em `http://localhost:3001`, abra Mais > Telegram e conecte.
+- **Falhas:** se o Telegram não responder na subida, a API inicia mesmo assim e tenta registrar o bot a cada minuto. O token faz parte da URL da API do Telegram: não escreva em log mensagens de exceção da biblioteca.
+- **Alertas:** verificação de hora em hora, das 8h às 21h de `America/Sao_Paulo`, uma vez por dia por usuário. Para testar sem esperar a hora cheia, defina `PACTUM_TELEGRAM_CRON` (ex.: `*/15 * * * * *`); para verificar de novo um usuário no mesmo dia, zere `telegram_vinculos.ultima_verificacao`.
+
+---
+
 ## 4. Deploy
 
 A aplicação roda em produção via imagem Docker multi-stage (`maven:3.9-eclipse-temurin-17` → `eclipse-temurin:17-jre-alpine`), publicada no GHCR. O schema do PostgreSQL é versionado via Flyway (`src/main/resources/db/migration`; o que o H2 dos testes não entende, como índice parcial, vai em `db/migration-postgresql`, incluída só pela configuração principal e validada no Docker; a numeração é única entre as duas pastas) — não há necessidade de rodar nada manualmente, o Flyway aplica as migrations pendentes no boot da API.
