@@ -1,6 +1,7 @@
 package br.com.rpx.pactumapi.adapter.out.persistence;
 
 import br.com.rpx.pactumapi.adapter.out.persistence.repository.ReceitaJpaRepository;
+import br.com.rpx.pactumapi.adapter.out.persistence.repository.TotalPorCompetencia;
 import br.com.rpx.pactumapi.domain.model.CategoriaReceita;
 import br.com.rpx.pactumapi.domain.model.Receita;
 import br.com.rpx.pactumapi.domain.port.out.BuscarReceitasPort;
@@ -9,8 +10,10 @@ import br.com.rpx.pactumapi.domain.port.out.SalvarReceitaPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +41,17 @@ public class ReceitaPersistenceAdapter implements SalvarReceitaPort, BuscarRecei
                 categoria != null ? categoria.name() : null,
                 usuarioId
         ).stream().map(ReceitaPersistenceMapper::toDomain).toList();
+    }
+
+    @Override
+    public Map<YearMonth, BigDecimal> totaisPorCompetencia(YearMonth de, YearMonth ate, UUID usuarioId) {
+        return TotalPorCompetencia.paraMapa(
+                repository.somarPorCompetencia(de.atDay(1), ate.atEndOfMonth(), usuarioId));
+    }
+
+    @Override
+    public boolean existePorUsuario(UUID usuarioId) {
+        return repository.existsByUsuarioId(usuarioId);
     }
 
     @Override

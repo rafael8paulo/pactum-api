@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface BuscarContasRecorrentesPort {
     Optional<ContaRecorrente> buscarPorId(UUID id);
     List<ContaRecorrente> buscarPorFiltros(StatusContaRecorrente status, UUID usuarioId);
+    boolean existePorUsuario(UUID usuarioId);
 }

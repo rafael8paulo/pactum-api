@@ -22,4 +22,18 @@ public interface ReceitaJpaRepository extends JpaRepository<ReceitaJpaEntity, UU
             @Param("categoria") String categoria,
             @Param("usuarioId") UUID usuarioId
     );
+
+    @Query("""
+            SELECT x.competencia AS competencia, SUM(x.valor) AS total FROM ReceitaJpaEntity x
+            WHERE x.usuarioId = :usuarioId
+              AND x.competencia BETWEEN :de AND :ate
+            GROUP BY x.competencia
+            """)
+    List<TotalPorCompetencia> somarPorCompetencia(
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("usuarioId") UUID usuarioId
+    );
+
+    boolean existsByUsuarioId(UUID usuarioId);
 }

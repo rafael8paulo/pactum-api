@@ -1,6 +1,7 @@
 package br.com.rpx.pactumapi.adapter.out.persistence;
 
 import br.com.rpx.pactumapi.adapter.out.persistence.repository.DespesaJpaRepository;
+import br.com.rpx.pactumapi.adapter.out.persistence.repository.TotalPorCompetencia;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -10,10 +11,14 @@ import br.com.rpx.pactumapi.domain.port.out.SalvarDespesaPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
@@ -25,6 +30,12 @@ public class DespesaPersistenceAdapter implements SalvarDespesaPort, BuscarDespe
     public Despesa salvar(Despesa despesa) {
         var entity = DespesaPersistenceMapper.toEntity(despesa);
         return DespesaPersistenceMapper.toDomain(repository.save(entity));
+    }
+
+    @Override
+    public List<Despesa> salvarTodas(List<Despesa> despesas) {
+        var entities = despesas.stream().map(DespesaPersistenceMapper::toEntity).toList();
+        return repository.saveAll(entities).stream().map(DespesaPersistenceMapper::toDomain).toList();
     }
 
     @Override
@@ -48,7 +59,20 @@ public class DespesaPersistenceAdapter implements SalvarDespesaPort, BuscarDespe
     }
 
     @Override
-    public boolean existePorContaRecorrenteECompetencia(UUID contaRecorrenteId, YearMonth competencia) {
-        return repository.existsByContaRecorrenteIdAndCompetencia(contaRecorrenteId, competencia.atDay(1));
+    public Map<YearMonth, BigDecimal> totaisPorCompetencia(YearMonth de, YearMonth ate, UUID usuarioId) {
+        return TotalPorCompetencia.paraMapa(
+                repository.somarPorCompetencia(de.atDay(1), ate.atEndOfMonth(), usuarioId));
+    }
+
+    @Override
+    public Set<YearMonth> competenciasGeradas(UUID contaRecorrenteId) {
+        return repository.buscarCompetenciasGeradas(contaRecorrenteId).stream()
+                .map(YearMonth::from)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public Set<UUID> contasComDespesaGerada(YearMonth competencia, UUID usuarioId) {
+        return repository.buscarContasComDespesaGerada(competencia.atDay(1), usuarioId);
     }
 }

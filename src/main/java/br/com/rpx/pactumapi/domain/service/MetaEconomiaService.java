@@ -6,7 +6,9 @@ import br.com.rpx.pactumapi.domain.exception.MetaEconomiaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.model.MetaEconomia;
 import br.com.rpx.pactumapi.domain.model.ProgressoMeta;
 import br.com.rpx.pactumapi.domain.model.ResultadoMensalMeta;
+import br.com.rpx.pactumapi.domain.model.ResumoMensal;
 import br.com.rpx.pactumapi.domain.model.StatusMeta;
+import br.com.rpx.pactumapi.domain.port.in.ConsultarHistoricoAnualUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarHistoricoMetasUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarProgressoMetaUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarResumoMensalUseCase;
@@ -23,7 +25,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @UseCase
 @RequiredArgsConstructor
@@ -40,6 +44,7 @@ public class MetaEconomiaService implements DefinirMetaEconomiaUseCase, Consulta
     private final SalvarMetaEconomiaPort salvarMetaPort;
     private final RemoverMetaEconomiaPort removerMetaPort;
     private final ConsultarResumoMensalUseCase resumoMensalUseCase;
+    private final ConsultarHistoricoAnualUseCase historicoAnualUseCase;
     private final Clock clock;
 
     @Override
@@ -68,11 +73,18 @@ public class MetaEconomiaService implements DefinirMetaEconomiaUseCase, Consulta
     @Override
     public List<ResultadoMensalMeta> consultar(int ano, UUID usuarioId) {
         YearMonth atual = competenciaAtual();
-        return buscarMetaPort.listarPorAno(ano, usuarioId).stream()
+        List<MetaEconomia> metas = buscarMetaPort.listarPorAno(ano, usuarioId).stream()
                 .filter(m -> !m.competencia().isAfter(atual))
                 .sorted((a, b) -> a.competencia().compareTo(b.competencia()))
+                .toList();
+        if (metas.isEmpty()) {
+            return List.of();
+        }
+        Map<YearMonth, BigDecimal> saldoPorMes = historicoAnualUseCase.consultar(ano, usuarioId).stream()
+                .collect(Collectors.toMap(ResumoMensal::competencia, ResumoMensal::saldo));
+        return metas.stream()
                 .map(m -> {
-                    BigDecimal economizado = resumoMensalUseCase.consultar(m.competencia(), usuarioId).saldo();
+                    BigDecimal economizado = saldoPorMes.get(m.competencia());
                     return new ResultadoMensalMeta(m.competencia(), m.valor(), economizado,
                             percentual(economizado, m.valor()), economizado.compareTo(m.valor()) >= 0);
                 })

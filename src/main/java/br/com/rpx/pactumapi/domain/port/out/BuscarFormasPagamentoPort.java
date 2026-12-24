@@ -9,4 +9,5 @@ import java.util.UUID;
 public interface BuscarFormasPagamentoPort {
     Optional<FormaPagamento> buscarPorId(UUID id);
     List<FormaPagamento> listarPorUsuario(UUID usuarioId);
+    boolean existePorUsuario(UUID usuarioId);
 }

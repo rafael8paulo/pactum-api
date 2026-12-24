@@ -7,6 +7,7 @@ import br.com.rpx.pactumapi.domain.model.ProgressoMeta;
 import br.com.rpx.pactumapi.domain.model.ResultadoMensalMeta;
 import br.com.rpx.pactumapi.domain.model.ResumoMensal;
 import br.com.rpx.pactumapi.domain.model.StatusMeta;
+import br.com.rpx.pactumapi.domain.port.in.ConsultarHistoricoAnualUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarResumoMensalUseCase;
 import br.com.rpx.pactumapi.domain.port.out.BuscarMetaEconomiaPort;
 import br.com.rpx.pactumapi.domain.port.out.RemoverMetaEconomiaPort;
@@ -40,13 +41,14 @@ class MetaEconomiaServiceTest {
     @Mock SalvarMetaEconomiaPort salvarPort;
     @Mock RemoverMetaEconomiaPort removerPort;
     @Mock ConsultarResumoMensalUseCase resumoUseCase;
+    @Mock ConsultarHistoricoAnualUseCase historicoAnualUseCase;
 
     private final UUID usuarioId = UUID.randomUUID();
     private static final YearMonth OUTUBRO = YearMonth.of(2026, 10);
 
     private MetaEconomiaService serviceEm(String data) {
         Clock clock = Clock.fixed(Instant.parse(data + "T12:00:00Z"), ZoneId.of("UTC"));
-        return new MetaEconomiaService(buscarPort, salvarPort, removerPort, resumoUseCase, clock);
+        return new MetaEconomiaService(buscarPort, salvarPort, removerPort, resumoUseCase, historicoAnualUseCase, clock);
     }
 
     private void meta(YearMonth competencia, String valor, String economizado) {
@@ -241,8 +243,8 @@ class MetaEconomiaServiceTest {
                 new MetaEconomia(UUID.randomUUID(), setembro, new BigDecimal("1000.00"), usuarioId),
                 new MetaEconomia(UUID.randomUUID(), novembro, new BigDecimal("500.00"), usuarioId),
                 new MetaEconomia(UUID.randomUUID(), agosto, new BigDecimal("1000.00"), usuarioId)));
-        when(resumoUseCase.consultar(agosto, usuarioId)).thenReturn(resumo(agosto, "1200.00"));
-        when(resumoUseCase.consultar(setembro, usuarioId)).thenReturn(resumo(setembro, "400.00"));
+        when(historicoAnualUseCase.consultar(2026, usuarioId))
+                .thenReturn(List.of(resumo(agosto, "1200.00"), resumo(setembro, "400.00")));
 
         List<ResultadoMensalMeta> historico = serviceEm("2026-10-10").consultar(2026, usuarioId);
 

@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface FormaPagamentoJpaRepository extends JpaRepository<FormaPagamentoJpaEntity, UUID> {
     List<FormaPagamentoJpaEntity> findByUsuarioId(UUID usuarioId);
+    boolean existsByUsuarioId(UUID usuarioId);
 }

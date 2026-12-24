@@ -97,15 +97,17 @@ class DespesaPersistenceAdapterIT {
     }
 
     @Test
-    void deve_indicar_existencia_de_despesa_por_contaRecorrenteId_e_competencia() {
+    void deve_informar_o_que_ja_foi_gerado_por_conta_e_por_competencia() {
         UUID contaRecorrenteId = UUID.randomUUID();
         adapter.salvar(new Despesa(null, "Streaming", new BigDecimal("39.90"),
                 StatusDespesa.PENDENTE, YearMonth.of(2026, 8), CategoriaDespesa.LAZER, usuarioId, contaRecorrenteId));
 
-        boolean existeNaCompetenciaGerada = adapter.existePorContaRecorrenteECompetencia(contaRecorrenteId, YearMonth.of(2026, 8));
-        boolean existeEmOutraCompetencia = adapter.existePorContaRecorrenteECompetencia(contaRecorrenteId, YearMonth.of(2026, 9));
+        adapter.salvar(novaDespesa()); // sem conta recorrente
 
-        assertThat(existeNaCompetenciaGerada).isTrue();
-        assertThat(existeEmOutraCompetencia).isFalse();
+        assertThat(adapter.competenciasGeradas(contaRecorrenteId)).containsExactly(YearMonth.of(2026, 8));
+        assertThat(adapter.contasComDespesaGerada(YearMonth.of(2026, 8), usuarioId)).containsExactly(contaRecorrenteId);
+        assertThat(adapter.contasComDespesaGerada(YearMonth.of(2026, 9), usuarioId)).isEmpty();
+        assertThat(adapter.contasComDespesaGerada(YearMonth.of(2025, 7), usuarioId)).isEmpty();
+        assertThat(adapter.contasComDespesaGerada(YearMonth.of(2026, 8), UUID.randomUUID())).isEmpty();
     }
 }

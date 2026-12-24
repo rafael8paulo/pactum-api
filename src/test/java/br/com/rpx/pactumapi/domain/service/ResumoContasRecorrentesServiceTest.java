@@ -20,7 +20,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,16 +72,16 @@ class ResumoContasRecorrentesServiceTest {
                 contaFixture(new BigDecimal("30.00"), FrequenciaCobranca.MENSAL, formaX),
                 contaFixture(new BigDecimal("20.00"), FrequenciaCobranca.MENSAL, formaY)
         ));
-        when(buscarFormasPagamentoPort.buscarPorId(formaX))
-                .thenReturn(Optional.of(new FormaPagamento(formaX, "X", TipoFormaPagamento.CARTAO_CREDITO, null, usuarioId)));
-        when(buscarFormasPagamentoPort.buscarPorId(formaY))
-                .thenReturn(Optional.of(new FormaPagamento(formaY, "Y", TipoFormaPagamento.CONTA_CORRENTE, null, usuarioId)));
+        when(buscarFormasPagamentoPort.listarPorUsuario(usuarioId)).thenReturn(List.of(
+                new FormaPagamento(formaX, "X", TipoFormaPagamento.CARTAO_CREDITO, null, usuarioId),
+                new FormaPagamento(formaY, "Y", TipoFormaPagamento.CONTA_CORRENTE, null, usuarioId)));
 
         ResumoContasRecorrentes resumo = service.consultar(usuarioId);
 
         assertThat(resumo.porFormaPagamento()).hasSize(2);
         assertThat(resumo.porFormaPagamento()).anySatisfy(total -> {
             assertThat(total.formaPagamentoId()).isEqualTo(formaX);
+            assertThat(total.nomeFormaPagamento()).isEqualTo("X");
             assertThat(total.totalMensal()).isEqualByComparingTo("60.00");
         });
         assertThat(resumo.porFormaPagamento()).anySatisfy(total -> {

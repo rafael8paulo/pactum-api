@@ -18,11 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,8 +54,7 @@ class GerarLancamentosRecorrentesServiceTest {
         ContaRecorrente conta2 = contaFixture(YearMonth.of(2026, 1), null, StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId))
                 .thenReturn(List.of(conta1, conta2));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(any(), eq(competencia))).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerar(competencia, usuarioId);
 
@@ -70,12 +69,12 @@ class GerarLancamentosRecorrentesServiceTest {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), null, StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId))
                 .thenReturn(List.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(conta.id(), competencia)).thenReturn(true);
+        when(buscarDespesasPort.contasComDespesaGerada(competencia, usuarioId)).thenReturn(Set.of(conta.id()));
 
         List<Despesa> resultado = service.gerar(competencia, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -87,7 +86,7 @@ class GerarLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerar(competencia, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -122,7 +121,7 @@ class GerarLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerar(YearMonth.of(2026, 3), usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -131,8 +130,7 @@ class GerarLancamentosRecorrentesServiceTest {
                 FrequenciaCobranca.TRIMESTRAL);
         when(buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId))
                 .thenReturn(List.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(any(), any())).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerar(YearMonth.of(2026, 4), usuarioId);
 
@@ -149,6 +147,6 @@ class GerarLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerar(competencia, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 }

@@ -19,4 +19,6 @@ public interface ContaRecorrenteJpaRepository extends JpaRepository<ContaRecorre
             @Param("status") String status,
             @Param("usuarioId") UUID usuarioId
     );
+
+    boolean existsByUsuarioId(UUID usuarioId);
 }

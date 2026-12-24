@@ -13,7 +13,7 @@ import br.com.rpx.pactumapi.domain.port.out.SalvarDespesaPort;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -40,11 +40,13 @@ public class GerarLoteLancamentosRecorrentesService implements GerarLoteLancamen
             return List.of();
         }
         YearMonth limite = conta.competenciaFim() != null ? conta.competenciaFim() : YearMonth.now();
-        return competencias(conta.competenciaInicio(), limite)
+        Set<YearMonth> jaGeradas = buscarDespesasPort.competenciasGeradas(conta.id());
+        List<Despesa> novas = competencias(conta.competenciaInicio(), limite)
                 .filter(competencia -> ElegibilidadeCompetencia.eligivel(conta, competencia))
-                .map(competencia -> GeradorDespesaRecorrente.gerarSeNecessario(conta, competencia, buscarDespesasPort, salvarDespesaPort))
-                .flatMap(Optional::stream)
+                .filter(competencia -> !jaGeradas.contains(competencia))
+                .map(competencia -> GeradorDespesaRecorrente.gerar(conta, competencia))
                 .toList();
+        return novas.isEmpty() ? List.of() : salvarDespesaPort.salvarTodas(novas);
     }
 
     private Stream<YearMonth> competencias(YearMonth inicio, YearMonth fim) {

@@ -39,6 +39,11 @@ public class ContaRecorrentePersistenceAdapter implements
     }
 
     @Override
+    public boolean existePorUsuario(UUID usuarioId) {
+        return repository.existsByUsuarioId(usuarioId);
+    }
+
+    @Override
     public void remover(UUID id) {
         repository.deleteById(id);
     }

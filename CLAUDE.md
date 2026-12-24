@@ -81,6 +81,8 @@ config/           → beans Spring, configurações gerais
 - **CSRF:** todo POST, PUT, PATCH e DELETE exige o token de `GET /api/v1/auth/csrf`. Em testes MockMvc, use `.with(csrf())`.
 - **Limite de tentativas:** login e cadastro respondem 429 (`pactum.limite.*`), em memória, por instância.
 - **Configuração:** as credenciais do banco só têm valor padrão no perfil `dev`. Produção exige `SPRING_PROFILES_ACTIVE=prod` (cookie `Secure`, Swagger desligado); `DATASOURCE_SSLMODE` é `require` por padrão.
+- **Usuário da requisição:** o login grava o `id` no atributo de sessão `pactum.usuarioId`; `UsuarioAutenticadoResolver` o lê e só consulta o banco se ele faltar.
+- **Testes:** `src/test/resources/application.properties` substitui o de `src/main`; repita lá o que mudar o comportamento do JPA. `DesempenhoIT` falha se o número de consultas crescer com os dados.
 - **E-mail:** gravado em minúsculas (`Usuario.normalizarEmail`). Antes de aplicar a `V6`, confira duplicados: `SELECT LOWER(TRIM(email)), COUNT(*) FROM usuarios GROUP BY 1 HAVING COUNT(*) > 1;`
 
 ---
