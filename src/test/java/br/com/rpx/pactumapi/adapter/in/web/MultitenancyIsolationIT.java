@@ -13,6 +13,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -41,7 +42,7 @@ class MultitenancyIsolationIT {
     private ObjectMapper objectMapper;
 
     private void cadastrar(String email, String senha) throws Exception {
-        mockMvc.perform(post("/api/v1/auth/cadastro")
+        mockMvc.perform(post("/api/v1/auth/cadastro").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Usuario","email":"%s","senha":"%s"}
@@ -50,7 +51,7 @@ class MultitenancyIsolationIT {
     }
 
     private Cookie login(String email, String senha) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login").with(csrf())
                         .param("email", email)
                         .param("senha", senha))
                 .andExpect(status().isOk())
@@ -59,7 +60,7 @@ class MultitenancyIsolationIT {
     }
 
     private String criarDespesa(Cookie session) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/v1/despesas")
+        MvcResult result = mockMvc.perform(post("/api/v1/despesas").with(csrf())
                         .cookie(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -88,7 +89,7 @@ class MultitenancyIsolationIT {
 
         Cookie sessionB = login("b@isolation.com", "senha123");
 
-        mockMvc.perform(patch("/api/v1/despesas/{id}/status", despesaId)
+        mockMvc.perform(patch("/api/v1/despesas/{id}/status", despesaId).with(csrf())
                         .cookie(sessionB)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -107,7 +108,7 @@ class MultitenancyIsolationIT {
 
         Cookie sessionB = login("b2@isolation.com", "senha123");
 
-        mockMvc.perform(delete("/api/v1/despesas/{id}", despesaId).cookie(sessionB))
+        mockMvc.perform(delete("/api/v1/despesas/{id}", despesaId).with(csrf()).cookie(sessionB))
                 .andExpect(status().isNotFound());
     }
 

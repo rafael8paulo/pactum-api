@@ -58,8 +58,8 @@ config/           → beans Spring, configurações gerais
 # Build completo
 ./mvnw clean install
 
-# Subir a aplicação
-./mvnw spring-boot:run
+# Subir a aplicação (perfil dev: PostgreSQL do docker-compose.yml)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 
 # Rodar todos os testes
 ./mvnw test
@@ -76,6 +76,15 @@ config/           → beans Spring, configurações gerais
 
 ---
 
+## Segurança: o que saber ao mexer na API
+
+- **CSRF:** todo POST, PUT, PATCH e DELETE exige o token de `GET /api/v1/auth/csrf`. Em testes MockMvc, use `.with(csrf())`.
+- **Limite de tentativas:** login e cadastro respondem 429 (`pactum.limite.*`), em memória, por instância.
+- **Configuração:** as credenciais do banco só têm valor padrão no perfil `dev`. Produção exige `SPRING_PROFILES_ACTIVE=prod` (cookie `Secure`, Swagger desligado); `DATASOURCE_SSLMODE` é `require` por padrão.
+- **E-mail:** gravado em minúsculas (`Usuario.normalizarEmail`). Antes de aplicar a `V6`, confira duplicados: `SELECT LOWER(TRIM(email)), COUNT(*) FROM usuarios GROUP BY 1 HAVING COUNT(*) > 1;`
+
+---
+
 ## 4. Deploy
 
 A aplicação roda em produção via imagem Docker multi-stage (`maven:3.9-eclipse-temurin-17` → `eclipse-temurin:17-jre-alpine`), publicada no GHCR. O schema do PostgreSQL é versionado via Flyway (`src/main/resources/db/migration`) — não há necessidade de rodar nada manualmente, o Flyway aplica as migrations pendentes no boot da API.
@@ -86,7 +95,7 @@ Todo push em `master` dispara `.github/workflows/deploy.yml`, em 3 jobs sequenci
 
 1. **test** — `./mvnw verify` como gate (unitários e integração); falha o pipeline (sem publicar imagem nem deployar) se algum teste quebrar.
 2. **build-and-push** — builda a imagem a partir do `Dockerfile` e publica no GHCR (`ghcr.io/rafael8paulo/pactum-api`) com as tags `latest` e `${{ github.sha }}`.
-3. **deploy** — dispara o deploy da aplicação no **Dokploy** (via API) e aguarda o deployment concluir; se o Dokploy reportar erro, o job falha e imprime os logs do deployment.
+3. **deploy** — dispara o deploy da aplicação no **Dokploy** (via API) e aguarda o deployment concluir; se o Dokploy reportar erro, o job falha; o log fica só no painel do Dokploy, porque o do CI é público.
 
 O Dokploy é o plano de controle de deploy na VPS: recebe o gatilho, puxa a imagem nova do GHCR, recria o container com health check e mantém histórico e rollback pela própria UI. Não há mais SSH nem `docker compose` manual no pipeline. O token do GHCR usa o `GITHUB_TOKEN` automático do workflow (`permissions: packages: write`).
 

@@ -1,5 +1,6 @@
 package br.com.rpx.pactumapi.domain.service;
 
+import br.com.rpx.pactumapi.domain.exception.RegraDeNegocioException;
 import br.com.rpx.pactumapi.config.UseCase;
 import br.com.rpx.pactumapi.domain.exception.ContaRecorrenteNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.model.ContaRecorrente;
@@ -104,7 +105,7 @@ public class ContaRecorrenteService implements
                 .filter(forma -> forma.usuarioId().equals(usuarioId))
                 .isPresent();
         if (!valida) {
-            throw new IllegalArgumentException("formaPagamentoId inválido: " + formaPagamentoId);
+            throw new RegraDeNegocioException("formaPagamentoId inválido: " + formaPagamentoId);
         }
     }
 

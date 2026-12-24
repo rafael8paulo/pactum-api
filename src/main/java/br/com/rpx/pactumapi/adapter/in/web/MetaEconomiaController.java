@@ -16,6 +16,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -89,7 +91,7 @@ public class MetaEconomiaController {
             @ApiResponse(responseCode = "400", description = "Parâmetro ano ausente ou inválido")
     })
     @GetMapping("/historico")
-    public ResponseEntity<HistoricoMetasResponse> historico(@RequestParam int ano) {
+    public ResponseEntity<HistoricoMetasResponse> historico(@RequestParam @Min(2000) @Max(2100) int ano) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         return ResponseEntity.ok(MetaEconomiaMapper.toHistoricoResponse(ano, historicoUseCase.consultar(ano, usuarioId)));
     }

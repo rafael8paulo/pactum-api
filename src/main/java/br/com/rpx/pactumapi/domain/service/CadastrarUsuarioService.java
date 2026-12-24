@@ -29,7 +29,7 @@ public class CadastrarUsuarioService implements CadastrarUsuarioUseCase {
             throw new EmailJaCadastradoException(usuario.email());
         }
         String senhaHash = hashSenhaPort.hash(usuario.senha());
-        Usuario comHash = new Usuario(null, usuario.nome(), usuario.email(), senhaHash);
+        Usuario comHash = new Usuario(null, usuario.nome(), Usuario.normalizarEmail(usuario.email()), senhaHash);
         return salvarPort.salvar(comHash);
     }
 }

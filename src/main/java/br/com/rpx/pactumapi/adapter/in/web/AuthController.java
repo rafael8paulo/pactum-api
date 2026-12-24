@@ -1,6 +1,7 @@
 package br.com.rpx.pactumapi.adapter.in.web;
 
 import br.com.rpx.pactumapi.application.dto.request.CadastroUsuarioRequest;
+import br.com.rpx.pactumapi.application.dto.response.CsrfResponse;
 import br.com.rpx.pactumapi.application.dto.response.UsuarioResponse;
 import br.com.rpx.pactumapi.application.mapper.UsuarioMapper;
 import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
@@ -16,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,6 +51,12 @@ public class AuthController {
     public ResponseEntity<UsuarioResponse> cadastrar(@Valid @RequestBody CadastroUsuarioRequest request) {
         Usuario usuario = cadastrarUseCase.cadastrar(UsuarioMapper.toDomain(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(UsuarioMapper.toResponse(usuario));
+    }
+
+    @Operation(summary = "Obter o token CSRF exigido nas requisições que alteram dados")
+    @GetMapping("/csrf")
+    public ResponseEntity<CsrfResponse> csrf(CsrfToken token) {
+        return ResponseEntity.ok(new CsrfResponse(token.getHeaderName(), token.getToken()));
     }
 
     @Operation(summary = "Obter perfil do usuário autenticado")

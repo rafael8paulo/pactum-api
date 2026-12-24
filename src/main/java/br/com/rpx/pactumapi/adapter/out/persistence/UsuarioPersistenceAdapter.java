@@ -23,6 +23,6 @@ public class UsuarioPersistenceAdapter implements SalvarUsuarioPort, BuscarUsuar
 
     @Override
     public Optional<Usuario> buscarPorEmail(String email) {
-        return repository.findByEmail(email).map(UsuarioPersistenceMapper::toDomain);
+        return repository.findByEmail(Usuario.normalizarEmail(email)).map(UsuarioPersistenceMapper::toDomain);
     }
 }

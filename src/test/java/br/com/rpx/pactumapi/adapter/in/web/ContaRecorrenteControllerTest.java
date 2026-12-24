@@ -283,7 +283,7 @@ class ContaRecorrenteControllerTest {
 
     @Test
     void deve_retornar422_quando_vigencia_esta_fora_do_limite() throws Exception {
-        var erro = new IllegalArgumentException("A vigência deve estar entre 2000-01 e 2100-12");
+        var erro = new br.com.rpx.pactumapi.domain.exception.RegraDeNegocioException("A vigência deve estar entre 2000-01 e 2100-12");
         when(cadastrarUseCase.cadastrar(any(), any())).thenThrow(erro);
         when(editarUseCase.editar(any(), any(), any())).thenThrow(erro);
         when(gerarLoteLancamentosUseCase.gerarTodos(any(), any())).thenThrow(erro);

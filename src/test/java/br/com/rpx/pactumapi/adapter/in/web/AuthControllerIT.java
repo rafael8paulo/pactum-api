@@ -10,6 +10,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,7 +38,7 @@ class AuthControllerIT {
     private static final String SENHA = "senha123";
 
     private void cadastrar(String email, String senha) throws Exception {
-        mockMvc.perform(post("/api/v1/auth/cadastro")
+        mockMvc.perform(post("/api/v1/auth/cadastro").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Usuario Teste","email":"%s","senha":"%s"}
@@ -46,7 +47,7 @@ class AuthControllerIT {
     }
 
     private Cookie login(String email, String senha) throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login").with(csrf())
                         .param("email", email)
                         .param("senha", senha))
                 .andExpect(status().isOk())
@@ -56,7 +57,7 @@ class AuthControllerIT {
 
     @Test
     void deve_cadastrar_usuario_e_retornar_201() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/cadastro")
+        mockMvc.perform(post("/api/v1/auth/cadastro").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Novo","email":"novo@test.com","senha":"senha123"}
@@ -71,7 +72,7 @@ class AuthControllerIT {
     void deve_retornar_409_quando_email_ja_cadastrado() throws Exception {
         cadastrar("duplicado@test.com", SENHA);
 
-        mockMvc.perform(post("/api/v1/auth/cadastro")
+        mockMvc.perform(post("/api/v1/auth/cadastro").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome":"Outro","email":"duplicado@test.com","senha":"outrasenha"}
@@ -83,7 +84,7 @@ class AuthControllerIT {
     void deve_fazer_login_e_retornar_200_com_sessao() throws Exception {
         cadastrar(EMAIL, SENHA);
 
-        mockMvc.perform(post("/api/v1/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login").with(csrf())
                         .param("email", EMAIL)
                         .param("senha", SENHA))
                 .andExpect(status().isOk())
@@ -94,7 +95,7 @@ class AuthControllerIT {
     void deve_retornar_401_em_login_com_credenciais_invalidas() throws Exception {
         cadastrar("valido@test.com", SENHA);
 
-        mockMvc.perform(post("/api/v1/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login").with(csrf())
                         .param("email", "valido@test.com")
                         .param("senha", "senhaerrada"))
                 .andExpect(status().isUnauthorized());
@@ -121,7 +122,7 @@ class AuthControllerIT {
         cadastrar("logout@test.com", SENHA);
         Cookie session = login("logout@test.com", SENHA);
 
-        mockMvc.perform(post("/api/v1/auth/logout").cookie(session))
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(session))
                 .andExpect(status().isNoContent());
     }
 
@@ -130,7 +131,7 @@ class AuthControllerIT {
         cadastrar("poslogout@test.com", SENHA);
         Cookie session = login("poslogout@test.com", SENHA);
 
-        mockMvc.perform(post("/api/v1/auth/logout").cookie(session))
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(session))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/auth/me").cookie(session))

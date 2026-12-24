@@ -1,5 +1,6 @@
 package br.com.rpx.pactumapi.domain.model;
 
+import br.com.rpx.pactumapi.domain.exception.RegraDeNegocioException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -29,11 +30,11 @@ public record ContaRecorrente(
 
     public ContaRecorrente {
         if (competenciaFim != null && competenciaFim.isBefore(competenciaInicio)) {
-            throw new IllegalArgumentException("competenciaFim não pode ser anterior a competenciaInicio");
+            throw new RegraDeNegocioException("competenciaFim não pode ser anterior a competenciaInicio");
         }
         if (dataBaseCobranca != null && competenciaInicio != null
                 && !YearMonth.from(dataBaseCobranca).equals(competenciaInicio)) {
-            throw new IllegalArgumentException("dataBaseCobranca deve estar dentro do mês de competenciaInicio");
+            throw new RegraDeNegocioException("dataBaseCobranca deve estar dentro do mês de competenciaInicio");
         }
     }
 
@@ -43,12 +44,12 @@ public record ContaRecorrente(
      */
     public void validarLimiteDeVigencia() {
         if (foraDoIntervalo(competenciaInicio) || (competenciaFim != null && foraDoIntervalo(competenciaFim))) {
-            throw new IllegalArgumentException(
+            throw new RegraDeNegocioException(
                     "A vigência deve estar entre %s e %s".formatted(VIGENCIA_MINIMA, VIGENCIA_MAXIMA));
         }
         if (competenciaFim != null
                 && ChronoUnit.MONTHS.between(competenciaInicio, competenciaFim) >= MAXIMO_COMPETENCIAS_VIGENCIA) {
-            throw new IllegalArgumentException(
+            throw new RegraDeNegocioException(
                     "A vigência deve ter no máximo %d competências".formatted(MAXIMO_COMPETENCIAS_VIGENCIA));
         }
     }

@@ -29,6 +29,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -206,7 +208,7 @@ public class ContaRecorrenteController {
     })
     @GetMapping("/proximas-cobrancas")
     public ResponseEntity<ListaProximasCobrancasResponse> proximasCobrancas(
-            @RequestParam(defaultValue = "7") int dias) {
+            @RequestParam(defaultValue = "7") @Min(1) @Max(366) int dias) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var proximasCobrancas = consultarProximasCobrancasUseCase.consultar(dias, usuarioId);
         return ResponseEntity.ok(ResumoContasRecorrentesMapper.toListResponse(proximasCobrancas));
