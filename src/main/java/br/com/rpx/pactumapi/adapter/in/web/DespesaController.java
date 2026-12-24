@@ -108,6 +108,8 @@ public class DespesaController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Despesa editada"),
             @ApiResponse(responseCode = "404", description = "Despesa não encontrada"),
+            @ApiResponse(responseCode = "409",
+                    description = "Já existe um lançamento da mesma conta recorrente no mês de destino"),
             @ApiResponse(responseCode = "422", description = "Dados inválidos")
     })
     @PutMapping("/{id}")

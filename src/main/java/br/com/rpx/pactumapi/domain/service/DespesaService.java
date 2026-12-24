@@ -2,6 +2,7 @@ package br.com.rpx.pactumapi.domain.service;
 
 import br.com.rpx.pactumapi.config.UseCase;
 import br.com.rpx.pactumapi.domain.exception.DespesaNaoEncontradaException;
+import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -61,6 +62,7 @@ public class DespesaService implements
     @Override
     public Despesa editar(UUID id, Despesa despesa, UUID usuarioId) {
         Despesa existente = buscarPorIdEValidarDono(id, usuarioId);
+        recusarCompetenciaOcupada(existente, despesa.competencia());
         Despesa editada = new Despesa(id, despesa.descricao(), despesa.valor(),
                 despesa.status(), despesa.competencia(), despesa.categoria(), usuarioId, existente.contaRecorrenteId());
         return salvarPort.salvar(editada);
@@ -70,6 +72,14 @@ public class DespesaService implements
     public void remover(UUID id, UUID usuarioId) {
         buscarPorIdEValidarDono(id, usuarioId);
         removerPort.remover(id);
+    }
+
+    private void recusarCompetenciaOcupada(Despesa existente, YearMonth destino) {
+        boolean mudouDeMes = !existente.competencia().equals(destino);
+        if (existente.contaRecorrenteId() != null && mudouDeMes
+                && buscarPort.competenciasGeradas(existente.contaRecorrenteId()).contains(destino)) {
+            throw new LancamentoDuplicadoException();
+        }
     }
 
     private Despesa buscarPorIdEValidarDono(UUID id, UUID usuarioId) {

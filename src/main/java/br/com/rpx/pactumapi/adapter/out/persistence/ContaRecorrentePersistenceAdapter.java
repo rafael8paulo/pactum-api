@@ -44,6 +44,18 @@ public class ContaRecorrentePersistenceAdapter implements
     }
 
     @Override
+    public Optional<ContaRecorrente> buscarPorIdParaAtualizacao(UUID id) {
+        return repository.buscarComTravaPorId(id).map(ContaRecorrentePersistenceMapper::toDomain);
+    }
+
+    @Override
+    public List<ContaRecorrente> buscarAtivasParaAtualizacao(UUID usuarioId) {
+        return repository.buscarComTravaPorStatus(StatusContaRecorrente.ATIVA.name(), usuarioId).stream()
+                .map(ContaRecorrentePersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public void remover(UUID id) {
         repository.deleteById(id);
     }

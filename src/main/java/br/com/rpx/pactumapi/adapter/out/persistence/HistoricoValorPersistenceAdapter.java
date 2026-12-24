@@ -20,7 +20,9 @@ public class HistoricoValorPersistenceAdapter implements SalvarHistoricoValorPor
     @Override
     public HistoricoValorContaRecorrente salvar(HistoricoValorContaRecorrente historicoValor) {
         var entity = HistoricoValorPersistenceMapper.toEntity(historicoValor);
-        return HistoricoValorPersistenceMapper.toDomain(repository.save(entity));
+        // envio imediato: o Hibernate manda inserções antes de atualizações, e o registro
+        // anterior precisa ser encerrado no banco antes de o novo vigente entrar
+        return HistoricoValorPersistenceMapper.toDomain(repository.saveAndFlush(entity));
     }
 
     @Override
