@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @UseCase
 @RequiredArgsConstructor
@@ -41,8 +42,11 @@ public class ResumoContasRecorrentesService implements
         Map<UUID, BigDecimal> totalPorFormaId = new LinkedHashMap<>();
         ativas.forEach(conta -> totalPorFormaId.merge(conta.formaPagamentoId(), conta.custoMensal(), BigDecimal::add));
 
+        Map<UUID, String> nomePorFormaId = buscarFormasPagamentoPort.listarPorUsuario(usuarioId).stream()
+                .collect(Collectors.toMap(FormaPagamento::id, FormaPagamento::nome));
+
         List<TotalPorFormaPagamento> porFormaPagamento = totalPorFormaId.entrySet().stream()
-                .map(entry -> new TotalPorFormaPagamento(entry.getKey(), nomeFormaPagamento(entry.getKey()), entry.getValue()))
+                .map(entry -> new TotalPorFormaPagamento(entry.getKey(), nomePorFormaId.get(entry.getKey()), entry.getValue()))
                 .toList();
 
         return new ResumoContasRecorrentes(totalMensalRecorrente, porFormaPagamento);
@@ -58,12 +62,5 @@ public class ResumoContasRecorrentesService implements
                 .filter(proxima -> !proxima.data().isAfter(limite))
                 .sorted(Comparator.comparing(ProximaCobranca::data))
                 .toList();
-    }
-
-    private String nomeFormaPagamento(UUID formaPagamentoId) {
-        if (formaPagamentoId == null) {
-            return null;
-        }
-        return buscarFormasPagamentoPort.buscarPorId(formaPagamentoId).map(FormaPagamento::nome).orElse(null);
     }
 }

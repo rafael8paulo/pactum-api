@@ -4,6 +4,7 @@ import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
 import br.com.rpx.pactumapi.domain.model.ResumoMensal;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarHistoricoAnualUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ConsultarResumoMensalUseCase;
+import br.com.rpx.pactumapi.domain.port.in.ConsultarSerieMensalUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ class ResumoControllerTest {
 
     @MockitoBean ConsultarResumoMensalUseCase resumoMensalUseCase;
     @MockitoBean ConsultarHistoricoAnualUseCase historicoAnualUseCase;
+    @MockitoBean ConsultarSerieMensalUseCase serieMensalUseCase;
     @MockitoBean UsuarioAutenticadoResolver usuarioAutenticadoResolver;
 
     private static final ResumoMensal RESUMO = new ResumoMensal(

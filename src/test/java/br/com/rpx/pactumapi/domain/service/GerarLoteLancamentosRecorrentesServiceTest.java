@@ -19,12 +19,12 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,8 +54,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void deve_gerar_uma_despesa_por_competencia_no_intervalo_fechado() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 4), StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(eq(contaId), any())).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -69,8 +68,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         YearMonth mesAtual = YearMonth.now();
         ContaRecorrente conta = contaFixture(mesAtual.minusMonths(2), null, StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(eq(contaId), any())).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -84,8 +82,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         YearMonth mesAtual = YearMonth.now();
         ContaRecorrente conta = contaFixture(mesAtual, mesAtual.plusMonths(3), StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(eq(contaId), any())).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -97,12 +94,24 @@ class GerarLoteLancamentosRecorrentesServiceTest {
     void segunda_chamada_nao_duplica_despesas_ja_geradas() {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ATIVA);
         when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(eq(contaId), any())).thenReturn(true);
+        when(buscarDespesasPort.competenciasGeradas(contaId))
+                .thenReturn(Set.of(YearMonth.of(2026, 1), YearMonth.of(2026, 2), YearMonth.of(2026, 3)));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
+    }
+
+    @Test
+    void deve_gerar_so_as_competencias_que_faltam() {
+        ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 3), StatusContaRecorrente.ATIVA);
+        when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
+        when(buscarDespesasPort.competenciasGeradas(contaId)).thenReturn(Set.of(YearMonth.of(2026, 2)));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.gerarTodos(contaId, usuarioId)).extracting(Despesa::competencia)
+                .containsExactly(YearMonth.of(2026, 1), YearMonth.of(2026, 3));
     }
 
     @Test
@@ -113,7 +122,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -124,7 +133,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -149,8 +158,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         ContaRecorrente conta = contaFixture(YearMonth.of(2026, 1), YearMonth.of(2026, 7), StatusContaRecorrente.ATIVA,
                 FrequenciaCobranca.TRIMESTRAL);
         when(buscarContasRecorrentesPort.buscarPorId(contaId)).thenReturn(Optional.of(conta));
-        when(buscarDespesasPort.existePorContaRecorrenteECompetencia(eq(contaId), any())).thenReturn(false);
-        when(salvarDespesaPort.salvar(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(salvarDespesaPort.salvarTodas(any())).thenAnswer(inv -> inv.getArgument(0));
 
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
@@ -167,7 +175,7 @@ class GerarLoteLancamentosRecorrentesServiceTest {
         List<Despesa> resultado = service.gerarTodos(contaId, usuarioId);
 
         assertThat(resultado).isEmpty();
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 
     @Test
@@ -177,6 +185,6 @@ class GerarLoteLancamentosRecorrentesServiceTest {
 
         assertThatThrownBy(() -> service.gerarTodos(contaId, usuarioId))
                 .isInstanceOf(IllegalArgumentException.class);
-        verify(salvarDespesaPort, never()).salvar(any());
+        verify(salvarDespesaPort, never()).salvarTodas(any());
     }
 }

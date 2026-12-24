@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public interface DespesaJpaRepository extends JpaRepository<DespesaJpaEntity, UUID> {
@@ -25,5 +26,29 @@ public interface DespesaJpaRepository extends JpaRepository<DespesaJpaEntity, UU
             @Param("usuarioId") UUID usuarioId
     );
 
-    boolean existsByContaRecorrenteIdAndCompetencia(UUID contaRecorrenteId, LocalDate competencia);
+    @Query("""
+            SELECT x.competencia AS competencia, SUM(x.valor) AS total FROM DespesaJpaEntity x
+            WHERE x.usuarioId = :usuarioId
+              AND x.competencia BETWEEN :de AND :ate
+            GROUP BY x.competencia
+            """)
+    List<TotalPorCompetencia> somarPorCompetencia(
+            @Param("de") LocalDate de,
+            @Param("ate") LocalDate ate,
+            @Param("usuarioId") UUID usuarioId
+    );
+
+    @Query("SELECT DISTINCT d.competencia FROM DespesaJpaEntity d WHERE d.contaRecorrenteId = :contaRecorrenteId")
+    List<LocalDate> buscarCompetenciasGeradas(@Param("contaRecorrenteId") UUID contaRecorrenteId);
+
+    @Query("""
+            SELECT DISTINCT d.contaRecorrenteId FROM DespesaJpaEntity d
+            WHERE d.usuarioId = :usuarioId
+              AND d.competencia = :competencia
+              AND d.contaRecorrenteId IS NOT NULL
+            """)
+    Set<UUID> buscarContasComDespesaGerada(
+            @Param("competencia") LocalDate competencia,
+            @Param("usuarioId") UUID usuarioId
+    );
 }

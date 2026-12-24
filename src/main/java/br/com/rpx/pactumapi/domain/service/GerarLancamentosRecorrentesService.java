@@ -10,7 +10,7 @@ import br.com.rpx.pactumapi.domain.port.out.SalvarDespesaPort;
 
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @UseCase
@@ -30,11 +30,13 @@ public class GerarLancamentosRecorrentesService implements GerarLancamentosRecor
 
     @Override
     public List<Despesa> gerar(YearMonth competencia, UUID usuarioId) {
-        return buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId).stream()
+        Set<UUID> jaGeradas = buscarDespesasPort.contasComDespesaGerada(competencia, usuarioId);
+        List<Despesa> novas = buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId).stream()
                 .filter(conta -> conta.cobreCompetencia(competencia))
                 .filter(conta -> ElegibilidadeCompetencia.eligivel(conta, competencia))
-                .map(conta -> GeradorDespesaRecorrente.gerarSeNecessario(conta, competencia, buscarDespesasPort, salvarDespesaPort))
-                .flatMap(Optional::stream)
+                .filter(conta -> !jaGeradas.contains(conta.id()))
+                .map(conta -> GeradorDespesaRecorrente.gerar(conta, competencia))
                 .toList();
+        return novas.isEmpty() ? List.of() : salvarDespesaPort.salvarTodas(novas);
     }
 }

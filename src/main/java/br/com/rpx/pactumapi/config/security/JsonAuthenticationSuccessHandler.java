@@ -26,6 +26,7 @@ public class JsonAuthenticationSuccessHandler implements AuthenticationSuccessHa
                                         Authentication authentication) throws IOException {
         Usuario usuario = buscarUsuarioPorEmailPort.buscarPorEmail(authentication.getName())
                 .orElseThrow();
+        UsuarioAutenticadoResolver.registrar(request.getSession(), usuario.id());
         response.setStatus(HttpServletResponse.SC_OK);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         objectMapper.writeValue(response.getWriter(),
