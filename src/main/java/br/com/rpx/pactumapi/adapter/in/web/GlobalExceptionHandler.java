@@ -10,6 +10,7 @@ import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.exception.MetaEconomiaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.ReceitaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.RegraDeNegocioException;
+import br.com.rpx.pactumapi.domain.exception.TelegramIndisponivelException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
@@ -111,6 +112,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ErrorResponse> handleRegraDeNegocio(
             RegraDeNegocioException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(TelegramIndisponivelException.class)
+    public ResponseEntity<ErrorResponse> handleTelegramIndisponivel(
+            TelegramIndisponivelException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
