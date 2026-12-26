@@ -4,6 +4,7 @@ import br.com.rpx.pactumapi.config.UseCase;
 import br.com.rpx.pactumapi.domain.model.ContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.FormaPagamento;
 import br.com.rpx.pactumapi.domain.model.ProximaCobranca;
+import br.com.rpx.pactumapi.domain.model.ProximasCobrancas;
 import br.com.rpx.pactumapi.domain.model.ResumoContasRecorrentes;
 import br.com.rpx.pactumapi.domain.model.StatusContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.TotalPorFormaPagamento;
@@ -14,12 +15,12 @@ import br.com.rpx.pactumapi.domain.port.out.BuscarFormasPagamentoPort;
 import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -28,8 +29,14 @@ import java.util.stream.Collectors;
 public class ResumoContasRecorrentesService implements
         ConsultarResumoContasRecorrentesUseCase, ConsultarProximasCobrancasUseCase {
 
+    private static final Comparator<ProximaCobranca> ORDEM_DAS_COBRANCAS = Comparator
+            .comparing(ProximaCobranca::data)
+            .thenComparing(cobranca -> cobranca.contaRecorrente().descricao())
+            .thenComparing(cobranca -> cobranca.contaRecorrente().id());
+
     private final BuscarContasRecorrentesPort buscarContasRecorrentesPort;
     private final BuscarFormasPagamentoPort buscarFormasPagamentoPort;
+    private final Clock clock;
 
     @Override
     public ResumoContasRecorrentes consultar(UUID usuarioId) {
@@ -53,14 +60,15 @@ public class ResumoContasRecorrentesService implements
     }
 
     @Override
-    public List<ProximaCobranca> consultar(int dias, UUID usuarioId) {
-        LocalDate hoje = LocalDate.now();
+    public ProximasCobrancas consultar(int dias, UUID usuarioId) {
+        LocalDate hoje = LocalDate.now(clock);
         LocalDate limite = hoje.plusDays(dias);
-        return buscarContasRecorrentesPort.buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId).stream()
-                .map(conta -> conta.proximaCobranca(hoje).map(data -> new ProximaCobranca(conta, data)))
-                .flatMap(Optional::stream)
-                .filter(proxima -> !proxima.data().isAfter(limite))
-                .sorted(Comparator.comparing(ProximaCobranca::data))
+        List<ProximaCobranca> cobrancas = buscarContasRecorrentesPort
+                .buscarPorFiltros(StatusContaRecorrente.ATIVA, usuarioId).stream()
+                .flatMap(conta -> conta.cobrancasEntre(hoje, limite).stream()
+                        .map(data -> new ProximaCobranca(conta, data)))
+                .sorted(ORDEM_DAS_COBRANCAS)
                 .toList();
+        return new ProximasCobrancas(cobrancas);
     }
 }

@@ -209,7 +209,9 @@ public class ContaRecorrenteController {
 
     @Operation(summary = "Consultar próximas cobranças")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Próximas cobranças retornadas")
+            @ApiResponse(responseCode = "200", description = "Cobranças do prazo, com quantidade e total"),
+            @ApiResponse(responseCode = "400", description = "dias não é um número inteiro"),
+            @ApiResponse(responseCode = "422", description = "dias fora de 1 a 366")
     })
     @GetMapping("/proximas-cobrancas")
     public ResponseEntity<ListaProximasCobrancasResponse> proximasCobrancas(

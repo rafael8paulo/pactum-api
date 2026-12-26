@@ -179,6 +179,84 @@ class ContaRecorrenteTest {
                 .multiply(new BigDecimal("52")).divide(new BigDecimal("12"), 2, java.math.RoundingMode.HALF_UP));
     }
 
+    private ContaRecorrente contaFixtureCobranca(FrequenciaCobranca frequencia, LocalDate dataBaseCobranca) {
+        return contaFixture(frequencia, dataBaseCobranca, StatusContaRecorrente.ATIVA);
+    }
+
+    @Test
+    void cobrancasEntre_inclui_as_duas_pontas_do_intervalo() {
+        ContaRecorrente conta = contaFixtureCobranca(FrequenciaCobranca.MENSAL, LocalDate.of(2026, 1, 10));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 4, 10), LocalDate.of(2026, 5, 10)))
+                .containsExactly(LocalDate.of(2026, 4, 10), LocalDate.of(2026, 5, 10));
+    }
+
+    @Test
+    void cobrancasEntre_repete_a_semanal_dentro_do_intervalo() {
+        ContaRecorrente conta = contaFixtureCobranca(FrequenciaCobranca.SEMANAL, LocalDate.of(2026, 4, 10));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 4, 10), LocalDate.of(2026, 5, 10))).containsExactly(
+                LocalDate.of(2026, 4, 10), LocalDate.of(2026, 4, 17), LocalDate.of(2026, 4, 24),
+                LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 8));
+    }
+
+    @Test
+    void cobrancasEntre_nao_antecipa_cobranca_antes_da_data_base() {
+        ContaRecorrente conta = contaFixtureCobranca(FrequenciaCobranca.SEMANAL, LocalDate.of(2026, 5, 4));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 4, 10), LocalDate.of(2026, 5, 10)))
+                .containsExactly(LocalDate.of(2026, 5, 4));
+    }
+
+    @Test
+    void cobrancasEntre_preserva_o_dia_29_30_e_31_apos_meses_curtos() {
+        LocalDate de = LocalDate.of(2026, 2, 1);
+        LocalDate ate = LocalDate.of(2026, 4, 30);
+
+        assertThat(contaFixtureCobranca(FrequenciaCobranca.MENSAL, LocalDate.of(2026, 1, 29)).cobrancasEntre(de, ate))
+                .containsExactly(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 29), LocalDate.of(2026, 4, 29));
+        assertThat(contaFixtureCobranca(FrequenciaCobranca.MENSAL, LocalDate.of(2026, 1, 30)).cobrancasEntre(de, ate))
+                .containsExactly(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 30), LocalDate.of(2026, 4, 30));
+        assertThat(contaFixtureCobranca(FrequenciaCobranca.MENSAL, LocalDate.of(2026, 1, 31)).cobrancasEntre(de, ate))
+                .containsExactly(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 30));
+    }
+
+    @Test
+    void cobrancasEntre_trimestral_preserva_o_dia_31() {
+        ContaRecorrente conta = contaFixtureCobranca(FrequenciaCobranca.TRIMESTRAL, LocalDate.of(2025, 11, 30));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 5, 31)))
+                .containsExactly(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 5, 30));
+    }
+
+    @Test
+    void cobrancasEntre_anual_em_29_de_fevereiro_volta_ao_dia_29_no_bissexto() {
+        ContaRecorrente conta = contaFixtureCobranca(FrequenciaCobranca.ANUAL, LocalDate.of(2024, 2, 29));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 31)))
+                .containsExactly(LocalDate.of(2027, 2, 28));
+        assertThat(conta.proximaCobranca(LocalDate.of(2027, 3, 1))).contains(LocalDate.of(2028, 2, 29));
+    }
+
+    @Test
+    void cobrancasEntre_para_no_mes_da_competencia_de_fim() {
+        ContaRecorrente conta = contaComVigencia(YearMonth.of(2026, 1), YearMonth.of(2026, 4));
+
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 5, 31)))
+                .containsExactly(LocalDate.of(2026, 4, 1));
+        assertThat(conta.cobrancasEntre(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31))).isEmpty();
+    }
+
+    @Test
+    void cobrancasEntre_vazia_quando_conta_pausada_ou_encerrada() {
+        for (StatusContaRecorrente status : java.util.List.of(
+                StatusContaRecorrente.PAUSADA, StatusContaRecorrente.ENCERRADA)) {
+            ContaRecorrente conta = contaFixture(FrequenciaCobranca.MENSAL, LocalDate.of(2026, 4, 15), status);
+
+            assertThat(conta.cobrancasEntre(LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30))).isEmpty();
+        }
+    }
+
     private static ContaRecorrente contaComVigencia(YearMonth inicio, YearMonth fim) {
         return new ContaRecorrente(UUID.randomUUID(), "Conta", new BigDecimal("10.00"),
                 CategoriaDespesa.OUTROS, null, inicio, fim, StatusContaRecorrente.ATIVA,
