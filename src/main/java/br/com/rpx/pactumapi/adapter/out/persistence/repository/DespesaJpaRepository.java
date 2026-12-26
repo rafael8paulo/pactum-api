@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +19,7 @@ public interface DespesaJpaRepository extends JpaRepository<DespesaJpaEntity, UU
               AND d.usuarioId = :usuarioId
               AND (:categoria IS NULL OR d.categoria = :categoria)
               AND (:status IS NULL OR d.status = :status)
+            ORDER BY d.dataVencimento, d.descricao
             """)
     List<DespesaJpaEntity> findByFiltros(
             @Param("competencia") LocalDate competencia,
@@ -51,4 +53,7 @@ public interface DespesaJpaRepository extends JpaRepository<DespesaJpaEntity, UU
             @Param("competencia") LocalDate competencia,
             @Param("usuarioId") UUID usuarioId
     );
+
+    List<DespesaJpaEntity> findByUsuarioIdAndStatusAndDataVencimentoIn(
+            UUID usuarioId, String status, Collection<LocalDate> datas);
 }

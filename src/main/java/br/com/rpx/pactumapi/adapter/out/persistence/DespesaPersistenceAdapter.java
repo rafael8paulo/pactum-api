@@ -12,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +53,12 @@ public class DespesaPersistenceAdapter implements SalvarDespesaPort, BuscarDespe
                 status != null ? status.name() : null,
                 usuarioId
         ).stream().map(DespesaPersistenceMapper::toDomain).toList();
+    }
+
+    @Override
+    public List<Despesa> buscarPendentesComVencimentoEm(Collection<LocalDate> datas, UUID usuarioId) {
+        return repository.findByUsuarioIdAndStatusAndDataVencimentoIn(usuarioId, StatusDespesa.PENDENTE.name(), datas)
+                .stream().map(DespesaPersistenceMapper::toDomain).toList();
     }
 
     @Override

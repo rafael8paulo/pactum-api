@@ -1,5 +1,6 @@
 package br.com.rpx.pactumapi.adapter.in.web;
 
+import br.com.rpx.pactumapi.DespesasDeTeste;
 import br.com.rpx.pactumapi.adapter.out.persistence.DespesaPersistenceAdapter;
 import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
@@ -76,12 +77,12 @@ class EdicaoDespesaRecorrenteIT {
     }
 
     private Despesa gerada(YearMonth competencia) {
-        return despesas.salvar(new Despesa(null, "Aluguel", new BigDecimal("100.00"), StatusDespesa.PENDENTE,
+        return despesas.salvar(DespesasDeTeste.despesa(null, "Aluguel", new BigDecimal("100.00"), StatusDespesa.PENDENTE,
                 competencia, CategoriaDespesa.OUTROS, usuarioId, contaId));
     }
 
     private void mover(Despesa despesa, YearMonth competencia, String valor) {
-        editar.editar(despesa.id(), new Despesa(null, despesa.descricao(), new BigDecimal(valor), despesa.status(),
+        editar.editar(despesa.id(), DespesasDeTeste.despesa(null, despesa.descricao(), new BigDecimal(valor), despesa.status(),
                 competencia, despesa.categoria(), null, null), usuarioId);
     }
 

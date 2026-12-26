@@ -43,11 +43,12 @@ class AlertasDeMetaServiceTest {
     @Mock RegistroAlertaPort registroPort;
     @Mock BuscarMetaEconomiaPort metaPort;
     @Mock ConsultarResumoMensalUseCase resumoUseCase;
+    @Mock AvisoDeVencimentosService avisoDeVencimentos;
 
     private final UUID usuarioId = UUID.randomUUID();
 
     private AlertasDeMetaService service() {
-        return new AlertasDeMetaService(vinculoPort, registroPort, metaPort, resumoUseCase,
+        return new AlertasDeMetaService(vinculoPort, registroPort, metaPort, resumoUseCase, avisoDeVencimentos,
                 Clock.fixed(Instant.parse("2026-12-10T12:00:00Z"), FUSO));
     }
 

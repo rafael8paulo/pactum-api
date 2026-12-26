@@ -1,10 +1,12 @@
 package br.com.rpx.pactumapi.domain.service;
 
+import br.com.rpx.pactumapi.DespesasDeTeste;
 import br.com.rpx.pactumapi.domain.exception.DespesaNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.exception.LancamentoDuplicadoException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
+import br.com.rpx.pactumapi.domain.port.out.BuscarContasRecorrentesPort;
 import br.com.rpx.pactumapi.domain.port.out.BuscarDespesasPort;
 import br.com.rpx.pactumapi.domain.port.out.RemoverDespesaPort;
 import br.com.rpx.pactumapi.domain.port.out.SalvarDespesaPort;
@@ -34,12 +36,13 @@ class DespesaServiceTest {
     @Mock SalvarDespesaPort salvarPort;
     @Mock BuscarDespesasPort buscarPort;
     @Mock RemoverDespesaPort removerPort;
+    @Mock BuscarContasRecorrentesPort buscarContasPort;
     @InjectMocks DespesaService service;
 
     private final UUID usuarioId = UUID.randomUUID();
 
     private Despesa despesaFixture(UUID id) {
-        return new Despesa(id, "Financiamento", new BigDecimal("1335.50"),
+        return DespesasDeTeste.despesa(id, "Financiamento", new BigDecimal("1335.50"),
                 StatusDespesa.PAGA, YearMonth.of(2025, 7), CategoriaDespesa.FINANCIAMENTO, usuarioId, null);
     }
 
@@ -136,12 +139,12 @@ class DespesaServiceTest {
     }
 
     private Despesa vinculada() {
-        return new Despesa(UUID.randomUUID(), "Aluguel", new BigDecimal("100.00"), StatusDespesa.PENDENTE,
+        return DespesasDeTeste.despesa(UUID.randomUUID(), "Aluguel", new BigDecimal("100.00"), StatusDespesa.PENDENTE,
                 YearMonth.of(2025, 7), CategoriaDespesa.OUTROS, usuarioId, UUID.randomUUID());
     }
 
     private Despesa noMes(Despesa despesa, YearMonth competencia) {
-        return new Despesa(null, despesa.descricao(), despesa.valor(), despesa.status(),
+        return DespesasDeTeste.despesa(null, despesa.descricao(), despesa.valor(), despesa.status(),
                 competencia, despesa.categoria(), null, null);
     }
 
