@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -12,7 +13,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 /** Cenários da spec proximas_cobrancas, pela API, com hoje = 10/04/2026. */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:proximascobrancasit;DB_CLOSE_DELAY=-1")
@@ -185,10 +188,9 @@ class ProximasCobrancasIT extends ApoioVencimentoIT {
     }
 
     private void mudarStatusDaConta(String id, String status) throws Exception {
-        Resposta resposta = executar(MockMvcRequestBuilders
-                .patch("/api/v1/contas-recorrentes/{id}/status", id)
-                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
-                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+        Resposta resposta = executar(patch("/api/v1/contas-recorrentes/{id}/status", id)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("status", status))));
         assertThat(resposta.status()).as(resposta.corpo().toString()).isEqualTo(200);
     }
