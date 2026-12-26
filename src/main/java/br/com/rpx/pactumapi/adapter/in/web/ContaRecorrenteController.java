@@ -103,7 +103,7 @@ public class ContaRecorrenteController {
     public ResponseEntity<ContaRecorrenteResponse> cadastrar(@Valid @RequestBody CadastrarContaRecorrenteRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var contaRecorrente = cadastrarUseCase.cadastrar(ContaRecorrenteMapper.toDomain(request), usuarioId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ContaRecorrenteMapper.toResponse(contaRecorrente));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ContaRecorrenteMapper.toResponse(contaRecorrente, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Listar contas recorrentes")
@@ -115,7 +115,7 @@ public class ContaRecorrenteController {
             @RequestParam(required = false) StatusContaRecorrente status) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var contasRecorrentes = listarUseCase.listar(status, usuarioId);
-        return ResponseEntity.ok(ContaRecorrenteMapper.toListResponse(contasRecorrentes));
+        return ResponseEntity.ok(ContaRecorrenteMapper.toListResponse(contasRecorrentes, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Editar conta recorrente")
@@ -130,7 +130,7 @@ public class ContaRecorrenteController {
             @Valid @RequestBody EditarContaRecorrenteRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var contaRecorrente = editarUseCase.editar(id, ContaRecorrenteMapper.toDomain(request), usuarioId);
-        return ResponseEntity.ok(ContaRecorrenteMapper.toResponse(contaRecorrente));
+        return ResponseEntity.ok(ContaRecorrenteMapper.toResponse(contaRecorrente, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Atualizar status da conta recorrente")
@@ -144,7 +144,7 @@ public class ContaRecorrenteController {
             @Valid @RequestBody AtualizarStatusContaRecorrenteRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var contaRecorrente = atualizarStatusUseCase.atualizar(id, request.status(), usuarioId);
-        return ResponseEntity.ok(ContaRecorrenteMapper.toResponse(contaRecorrente));
+        return ResponseEntity.ok(ContaRecorrenteMapper.toResponse(contaRecorrente, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Remover conta recorrente")

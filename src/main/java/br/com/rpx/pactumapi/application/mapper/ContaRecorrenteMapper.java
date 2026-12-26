@@ -28,15 +28,18 @@ public class ContaRecorrenteMapper {
                 request.dataBaseCobranca());
     }
 
-    public static ContaRecorrenteResponse toResponse(ContaRecorrente contaRecorrente) {
+    public static ContaRecorrenteResponse toResponse(ContaRecorrente contaRecorrente, LocalDate hoje) {
         return new ContaRecorrenteResponse(contaRecorrente.id(), contaRecorrente.descricao(),
                 contaRecorrente.valorPadrao(), contaRecorrente.categoria(), contaRecorrente.diaVencimento(),
                 contaRecorrente.competenciaInicio(), contaRecorrente.competenciaFim(), contaRecorrente.status(),
                 contaRecorrente.frequencia(), contaRecorrente.formaPagamentoId(), contaRecorrente.dataBaseCobranca(),
-                contaRecorrente.proximaCobranca(LocalDate.now()).orElse(null));
+                contaRecorrente.proximaCobranca(hoje).orElse(null));
     }
 
-    public static ListaContasRecorrentesResponse toListResponse(List<ContaRecorrente> contasRecorrentes) {
-        return new ListaContasRecorrentesResponse(contasRecorrentes.stream().map(ContaRecorrenteMapper::toResponse).toList());
+    public static ListaContasRecorrentesResponse toListResponse(List<ContaRecorrente> contasRecorrentes,
+                                                               LocalDate hoje) {
+        return new ListaContasRecorrentesResponse(contasRecorrentes.stream()
+                .map(contaRecorrente -> toResponse(contaRecorrente, hoje))
+                .toList());
     }
 }
