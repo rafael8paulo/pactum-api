@@ -51,6 +51,12 @@ public class DespesaJpaEntity {
     @Column(name = "conta_recorrente_id")
     private UUID contaRecorrenteId;
 
+    @Column(name = "data_vencimento", nullable = false)
+    private LocalDate dataVencimento;
+
+    @Column(name = "vencimento_automatico", nullable = false)
+    private boolean vencimentoAutomatico;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

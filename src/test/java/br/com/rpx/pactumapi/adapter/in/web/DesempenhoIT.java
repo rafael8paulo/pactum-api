@@ -1,5 +1,6 @@
 package br.com.rpx.pactumapi.adapter.in.web;
 
+import br.com.rpx.pactumapi.DespesasDeTeste;
 import br.com.rpx.pactumapi.adapter.out.persistence.repository.DespesaJpaRepository;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.CategoriaReceita;
@@ -36,7 +37,13 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import br.com.rpx.pactumapi.domain.model.AvisoDeVencimentos;
+import br.com.rpx.pactumapi.domain.model.VinculoTelegram;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Base64;
 import java.util.List;
@@ -75,6 +82,12 @@ class DesempenhoIT {
     @Autowired SalvarFormaPagamentoPort formas;
     @Autowired SalvarContaRecorrentePort contas;
     @Autowired DespesaJpaRepository despesaRepository;
+    @Autowired br.com.rpx.pactumapi.domain.port.out.VinculoTelegramPort vinculos;
+    @Autowired br.com.rpx.pactumapi.domain.port.in.ConsultarAlertasDevidosUseCase consultarAlertas;
+    @Autowired br.com.rpx.pactumapi.domain.port.in.RegistrarAlertasUseCase registrarAlertas;
+    @Autowired br.com.rpx.pactumapi.domain.port.in.DesconectarTelegramUseCase desconectar;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transacoes;
+    @Autowired java.time.Clock relogio;
 
     private String email;
     private Cookie sessao;
@@ -238,6 +251,50 @@ class DesempenhoIT {
         mockMvc.perform(get("/api/v1/resumo/serie?" + query).cookie(sessao)).andExpect(status().is(esperado));
     }
 
+    @Test
+    void lista_de_despesas_nao_consulta_por_despesa() throws Exception {
+        despesa(YearMonth.of(2027, 1), "1.00", usuarioId);
+        long comUma = contarLeitura("/api/v1/despesas?competencia=2027-01");
+
+        for (int i = 0; i < 30; i++) {
+            despesa(YearMonth.of(2027, 1), "1.00", usuarioId);
+        }
+
+        assertThat(contarLeitura("/api/v1/despesas?competencia=2027-01")).isEqualTo(comUma);
+    }
+
+    @Test
+    void aviso_de_vencimentos_nao_consulta_por_despesa() {
+        long comUma = consultasDoAviso(1);
+        long comQuarenta = consultasDoAviso(40);
+
+        assertThat(comQuarenta).isEqualTo(comUma);
+    }
+
+    private long consultasDoAviso(int quantidade) {
+        UUID dono = UUID.randomUUID();
+        new TransactionTemplate(transacoes).executeWithoutResult(s -> vinculos.substituir(
+                new VinculoTelegram(dono, dono.getLeastSignificantBits(), Instant.now(), null)));
+        LocalDate hoje = LocalDate.now(relogio);
+        for (int i = 0; i < quantidade; i++) {
+            despesas.salvar(new Despesa(null, "Aviso " + i, BigDecimal.ONE, StatusDespesa.PENDENTE,
+                    YearMonth.from(hoje), CategoriaDespesa.OUTROS, dono, null, hoje, false));
+        }
+        Statistics estatisticas = estatisticas();
+        AvisoDeVencimentos aviso = consultarAlertas.vencimentosDevidos(dono).orElseThrow();
+        registrarAlertas.registrarEnvio(aviso);
+        long consultas = estatisticas.getPrepareStatementCount();
+        assertThat(aviso.itens()).hasSize(quantidade);
+        desconectar.desconectar(dono);
+        return consultas;
+    }
+
+    private long contarLeitura(String url) throws Exception {
+        Statistics estatisticas = estatisticas();
+        mockMvc.perform(get(url).cookie(sessao)).andExpect(status().isOk());
+        return estatisticas.getPrepareStatementCount();
+    }
+
     private <S extends Session> void removerIdDaSessao(SessionRepository<S> repositorio) {
         S atual = repositorio.findById(new String(Base64.getDecoder().decode(sessao.getValue())));
         assertThat((Object) atual.getAttribute("pactum.usuarioId")).isEqualTo(usuarioId);
@@ -297,7 +354,7 @@ class DesempenhoIT {
     }
 
     private Despesa novaDespesa(String descricao, YearMonth mes, String valor, UUID dono) {
-        return new Despesa(null, descricao, new BigDecimal(valor), StatusDespesa.PENDENTE, mes,
+        return DespesasDeTeste.despesa(null, descricao, new BigDecimal(valor), StatusDespesa.PENDENTE, mes,
                 CategoriaDespesa.OUTROS, dono, null);
     }
 

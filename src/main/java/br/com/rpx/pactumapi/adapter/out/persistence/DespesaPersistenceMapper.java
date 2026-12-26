@@ -20,7 +20,9 @@ public class DespesaPersistenceMapper {
                 YearMonth.from(entity.getCompetencia()),
                 CategoriaDespesa.valueOf(entity.getCategoria()),
                 entity.getUsuarioId(),
-                entity.getContaRecorrenteId()
+                entity.getContaRecorrenteId(),
+                entity.getDataVencimento(),
+                entity.isVencimentoAutomatico()
         );
     }
 
@@ -34,6 +36,8 @@ public class DespesaPersistenceMapper {
         entity.setCategoria(despesa.categoria().name());
         entity.setUsuarioId(despesa.usuarioId());
         entity.setContaRecorrenteId(despesa.contaRecorrenteId());
+        entity.setDataVencimento(despesa.dataVencimento());
+        entity.setVencimentoAutomatico(despesa.vencimentoAutomatico());
         return entity;
     }
 }

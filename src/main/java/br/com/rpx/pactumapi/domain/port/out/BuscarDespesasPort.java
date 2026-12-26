@@ -5,7 +5,9 @@ import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,4 +21,5 @@ public interface BuscarDespesasPort {
     Map<YearMonth, BigDecimal> totaisPorCompetencia(YearMonth de, YearMonth ate, UUID usuarioId);
     Set<YearMonth> competenciasGeradas(UUID contaRecorrenteId);
     Set<UUID> contasComDespesaGerada(YearMonth competencia, UUID usuarioId);
+    List<Despesa> buscarPendentesComVencimentoEm(Collection<LocalDate> datas, UUID usuarioId);
 }

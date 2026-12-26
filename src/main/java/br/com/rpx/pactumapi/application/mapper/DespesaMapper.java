@@ -7,6 +7,7 @@ import br.com.rpx.pactumapi.application.dto.response.ListaDespesasResponse;
 import br.com.rpx.pactumapi.domain.model.Despesa;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public class DespesaMapper {
@@ -15,21 +16,26 @@ public class DespesaMapper {
 
     public static Despesa toDomain(CadastrarDespesaRequest request) {
         return new Despesa(null, request.descricao(), request.valor(),
-                request.status(), request.competencia(), request.categoria(), null, null);
+                request.status(), request.competencia(), request.categoria(), null, null,
+                request.dataVencimento(), request.dataVencimento() == null);
     }
 
     public static Despesa toDomain(EditarDespesaRequest request) {
         return new Despesa(null, request.descricao(), request.valor(),
-                request.status(), request.competencia(), request.categoria(), null, null);
+                request.status(), request.competencia(), request.categoria(), null, null,
+                request.dataVencimento(), request.dataVencimento() == null);
     }
 
-    public static DespesaResponse toResponse(Despesa despesa) {
+    public static DespesaResponse toResponse(Despesa despesa, LocalDate hoje) {
         return new DespesaResponse(despesa.id(), despesa.descricao(), despesa.valor(),
-                despesa.status(), despesa.competencia(), despesa.categoria(), despesa.contaRecorrenteId());
+                despesa.status(), despesa.competencia(), despesa.categoria(), despesa.contaRecorrenteId(),
+                despesa.dataVencimento(), despesa.vencida(hoje), despesa.vencimentoAutomatico());
     }
 
-    public static ListaDespesasResponse toListResponse(List<Despesa> despesas) {
-        List<DespesaResponse> responses = despesas.stream().map(DespesaMapper::toResponse).toList();
+    public static ListaDespesasResponse toListResponse(List<Despesa> despesas, LocalDate hoje) {
+        List<DespesaResponse> responses = despesas.stream()
+                .map(despesa -> toResponse(despesa, hoje))
+                .toList();
         BigDecimal total = despesas.stream()
                 .map(Despesa::valor)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);

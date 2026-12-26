@@ -45,6 +45,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
@@ -64,6 +66,7 @@ public class ContaRecorrenteController {
     private final ConsultarResumoContasRecorrentesUseCase consultarResumoUseCase;
     private final ConsultarProximasCobrancasUseCase consultarProximasCobrancasUseCase;
     private final UsuarioAutenticadoResolver usuarioAutenticadoResolver;
+    private final Clock clock;
 
     public ContaRecorrenteController(CadastrarContaRecorrenteUseCase cadastrarUseCase,
                                      ListarContasRecorrentesUseCase listarUseCase,
@@ -75,7 +78,8 @@ public class ContaRecorrenteController {
                                      ConsultarHistoricoValorUseCase consultarHistoricoValorUseCase,
                                      ConsultarResumoContasRecorrentesUseCase consultarResumoUseCase,
                                      ConsultarProximasCobrancasUseCase consultarProximasCobrancasUseCase,
-                                     UsuarioAutenticadoResolver usuarioAutenticadoResolver) {
+                                     UsuarioAutenticadoResolver usuarioAutenticadoResolver,
+                                     Clock clock) {
         this.cadastrarUseCase = cadastrarUseCase;
         this.listarUseCase = listarUseCase;
         this.editarUseCase = editarUseCase;
@@ -87,6 +91,7 @@ public class ContaRecorrenteController {
         this.consultarResumoUseCase = consultarResumoUseCase;
         this.consultarProximasCobrancasUseCase = consultarProximasCobrancasUseCase;
         this.usuarioAutenticadoResolver = usuarioAutenticadoResolver;
+        this.clock = clock;
     }
 
     @Operation(summary = "Cadastrar conta recorrente")
@@ -164,7 +169,7 @@ public class ContaRecorrenteController {
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth competencia) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesasGeradas = gerarLancamentosUseCase.gerar(competencia, usuarioId);
-        return ResponseEntity.ok(DespesaMapper.toListResponse(despesasGeradas));
+        return ResponseEntity.ok(DespesaMapper.toListResponse(despesasGeradas, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Gerar todos os lançamentos de uma conta recorrente entre suas competências de início e fim")
@@ -176,7 +181,7 @@ public class ContaRecorrenteController {
     public ResponseEntity<ListaDespesasResponse> gerarTodos(@PathVariable UUID id) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesasGeradas = gerarLoteLancamentosUseCase.gerarTodos(id, usuarioId);
-        return ResponseEntity.ok(DespesaMapper.toListResponse(despesasGeradas));
+        return ResponseEntity.ok(DespesaMapper.toListResponse(despesasGeradas, LocalDate.now(clock)));
     }
 
     @Operation(summary = "Consultar histórico de valores de uma conta recorrente")

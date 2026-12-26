@@ -5,12 +5,14 @@ import br.com.rpx.pactumapi.application.dto.request.CadastrarDespesaRequest;
 import br.com.rpx.pactumapi.application.dto.request.EditarDespesaRequest;
 import br.com.rpx.pactumapi.application.dto.response.DespesaResponse;
 import br.com.rpx.pactumapi.application.dto.response.ListaDespesasResponse;
+import br.com.rpx.pactumapi.application.dto.response.VencimentoPadraoResponse;
 import br.com.rpx.pactumapi.application.mapper.DespesaMapper;
 import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
 import br.com.rpx.pactumapi.domain.port.in.AtualizarStatusDespesaUseCase;
 import br.com.rpx.pactumapi.domain.port.in.CadastrarDespesaUseCase;
+import br.com.rpx.pactumapi.domain.port.in.ConsultarVencimentoPadraoUseCase;
 import br.com.rpx.pactumapi.domain.port.in.EditarDespesaUseCase;
 import br.com.rpx.pactumapi.domain.port.in.ListarDespesasUseCase;
 import br.com.rpx.pactumapi.domain.port.in.RemoverDespesaUseCase;
@@ -33,6 +35,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
@@ -46,32 +50,39 @@ public class DespesaController {
     private final AtualizarStatusDespesaUseCase atualizarStatusUseCase;
     private final EditarDespesaUseCase editarUseCase;
     private final RemoverDespesaUseCase removerUseCase;
+    private final ConsultarVencimentoPadraoUseCase vencimentoPadraoUseCase;
     private final UsuarioAutenticadoResolver usuarioAutenticadoResolver;
+    private final Clock clock;
 
     public DespesaController(CadastrarDespesaUseCase cadastrarUseCase,
                              ListarDespesasUseCase listarUseCase,
                              AtualizarStatusDespesaUseCase atualizarStatusUseCase,
                              EditarDespesaUseCase editarUseCase,
                              RemoverDespesaUseCase removerUseCase,
+                             ConsultarVencimentoPadraoUseCase vencimentoPadraoUseCase,
+                             Clock clock,
                              UsuarioAutenticadoResolver usuarioAutenticadoResolver) {
         this.cadastrarUseCase = cadastrarUseCase;
         this.listarUseCase = listarUseCase;
         this.atualizarStatusUseCase = atualizarStatusUseCase;
         this.editarUseCase = editarUseCase;
         this.removerUseCase = removerUseCase;
+        this.vencimentoPadraoUseCase = vencimentoPadraoUseCase;
+        this.clock = clock;
         this.usuarioAutenticadoResolver = usuarioAutenticadoResolver;
     }
 
     @Operation(summary = "Cadastrar despesa")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Despesa criada"),
+            @ApiResponse(responseCode = "400", description = "Corpo mal formado ou data inexistente"),
             @ApiResponse(responseCode = "422", description = "Dados inválidos")
     })
     @PostMapping
     public ResponseEntity<DespesaResponse> cadastrar(@Valid @RequestBody CadastrarDespesaRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesa = cadastrarUseCase.cadastrar(DespesaMapper.toDomain(request), usuarioId);
-        return ResponseEntity.status(HttpStatus.CREATED).body(DespesaMapper.toResponse(despesa));
+        return ResponseEntity.status(HttpStatus.CREATED).body(DespesaMapper.toResponse(despesa, hoje()));
     }
 
     @Operation(summary = "Listar despesas por competência")
@@ -86,7 +97,23 @@ public class DespesaController {
             @RequestParam(required = false) StatusDespesa status) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesas = listarUseCase.listar(competencia, categoria, status, usuarioId);
-        return ResponseEntity.ok(DespesaMapper.toListResponse(despesas));
+        return ResponseEntity.ok(DespesaMapper.toListResponse(despesas, hoje()));
+    }
+
+    @Operation(summary = "Consultar o vencimento padrão",
+            description = "Dia da conta recorrente, quando ela tem, ou o 5º dia útil da competência")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Vencimento padrão"),
+            @ApiResponse(responseCode = "400", description = "Parâmetros ausentes ou inválidos"),
+            @ApiResponse(responseCode = "404", description = "Conta recorrente não encontrada")
+    })
+    @GetMapping("/vencimento-padrao")
+    public ResponseEntity<VencimentoPadraoResponse> vencimentoPadrao(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM") YearMonth competencia,
+            @RequestParam(required = false) UUID contaRecorrenteId) {
+        UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
+        var data = vencimentoPadraoUseCase.consultarVencimentoPadrao(competencia, contaRecorrenteId, usuarioId);
+        return ResponseEntity.ok(new VencimentoPadraoResponse(competencia, data));
     }
 
     @Operation(summary = "Atualizar status de despesa")
@@ -101,12 +128,13 @@ public class DespesaController {
             @Valid @RequestBody AtualizarStatusDespesaRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesa = atualizarStatusUseCase.atualizar(id, request.status(), usuarioId);
-        return ResponseEntity.ok(DespesaMapper.toResponse(despesa));
+        return ResponseEntity.ok(DespesaMapper.toResponse(despesa, hoje()));
     }
 
     @Operation(summary = "Editar despesa")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Despesa editada"),
+            @ApiResponse(responseCode = "400", description = "Corpo mal formado ou data inexistente"),
             @ApiResponse(responseCode = "404", description = "Despesa não encontrada"),
             @ApiResponse(responseCode = "409",
                     description = "Já existe um lançamento da mesma conta recorrente no mês de destino"),
@@ -118,7 +146,7 @@ public class DespesaController {
             @Valid @RequestBody EditarDespesaRequest request) {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         var despesa = editarUseCase.editar(id, DespesaMapper.toDomain(request), usuarioId);
-        return ResponseEntity.ok(DespesaMapper.toResponse(despesa));
+        return ResponseEntity.ok(DespesaMapper.toResponse(despesa, hoje()));
     }
 
     @Operation(summary = "Remover despesa")
@@ -131,5 +159,9 @@ public class DespesaController {
         UUID usuarioId = usuarioAutenticadoResolver.getUsuarioId();
         removerUseCase.remover(id, usuarioId);
         return ResponseEntity.noContent().build();
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(clock);
     }
 }

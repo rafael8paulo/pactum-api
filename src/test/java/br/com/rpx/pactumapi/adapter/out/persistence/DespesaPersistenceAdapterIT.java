@@ -1,5 +1,6 @@
 package br.com.rpx.pactumapi.adapter.out.persistence;
 
+import br.com.rpx.pactumapi.DespesasDeTeste;
 import br.com.rpx.pactumapi.adapter.out.persistence.repository.DespesaJpaRepository;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
 import br.com.rpx.pactumapi.domain.model.Despesa;
@@ -29,7 +30,7 @@ class DespesaPersistenceAdapterIT {
     private final UUID usuarioId = UUID.randomUUID();
 
     private Despesa novaDespesa() {
-        return new Despesa(null, "Teste", new BigDecimal("500.00"),
+        return DespesasDeTeste.despesa(null, "Teste", new BigDecimal("500.00"),
                 StatusDespesa.PENDENTE, YearMonth.of(2025, 7), CategoriaDespesa.OUTROS, usuarioId, null);
     }
 
@@ -55,7 +56,7 @@ class DespesaPersistenceAdapterIT {
     @Test
     void deve_filtrar_por_categoria() {
         adapter.salvar(novaDespesa());
-        adapter.salvar(new Despesa(null, "Outra", new BigDecimal("100.00"),
+        adapter.salvar(DespesasDeTeste.despesa(null, "Outra", new BigDecimal("100.00"),
                 StatusDespesa.PAGA, YearMonth.of(2025, 7), CategoriaDespesa.LAZER, usuarioId, null));
 
         List<Despesa> resultado = adapter.buscarPorFiltros(YearMonth.of(2025, 7), CategoriaDespesa.OUTROS, null, usuarioId);
@@ -68,7 +69,7 @@ class DespesaPersistenceAdapterIT {
     void deve_retornar_apenas_despesas_do_usuario() {
         UUID outroUsuario = UUID.randomUUID();
         adapter.salvar(novaDespesa());
-        adapter.salvar(new Despesa(null, "Alheia", new BigDecimal("200.00"),
+        adapter.salvar(DespesasDeTeste.despesa(null, "Alheia", new BigDecimal("200.00"),
                 StatusDespesa.PENDENTE, YearMonth.of(2025, 7), CategoriaDespesa.OUTROS, outroUsuario, null));
 
         List<Despesa> resultado = adapter.buscarPorFiltros(YearMonth.of(2025, 7), null, null, usuarioId);
@@ -99,7 +100,7 @@ class DespesaPersistenceAdapterIT {
     }
 
     private Despesa gerada(UUID contaRecorrenteId) {
-        return new Despesa(null, "Streaming", new BigDecimal("39.90"), StatusDespesa.PENDENTE,
+        return DespesasDeTeste.despesa(null, "Streaming", new BigDecimal("39.90"), StatusDespesa.PENDENTE,
                 YearMonth.of(2026, 8), CategoriaDespesa.LAZER, usuarioId, contaRecorrenteId);
     }
 
@@ -115,7 +116,7 @@ class DespesaPersistenceAdapterIT {
     @Test
     void deve_persistir_e_recuperar_contaRecorrenteId() {
         UUID contaRecorrenteId = UUID.randomUUID();
-        Despesa gerada = new Despesa(null, "Streaming", new BigDecimal("39.90"),
+        Despesa gerada = DespesasDeTeste.despesa(null, "Streaming", new BigDecimal("39.90"),
                 StatusDespesa.PENDENTE, YearMonth.of(2026, 8), CategoriaDespesa.LAZER, usuarioId, contaRecorrenteId);
 
         Despesa salva = adapter.salvar(gerada);
@@ -127,7 +128,7 @@ class DespesaPersistenceAdapterIT {
     @Test
     void deve_informar_o_que_ja_foi_gerado_por_conta_e_por_competencia() {
         UUID contaRecorrenteId = UUID.randomUUID();
-        adapter.salvar(new Despesa(null, "Streaming", new BigDecimal("39.90"),
+        adapter.salvar(DespesasDeTeste.despesa(null, "Streaming", new BigDecimal("39.90"),
                 StatusDespesa.PENDENTE, YearMonth.of(2026, 8), CategoriaDespesa.LAZER, usuarioId, contaRecorrenteId));
 
         adapter.salvar(novaDespesa()); // sem conta recorrente

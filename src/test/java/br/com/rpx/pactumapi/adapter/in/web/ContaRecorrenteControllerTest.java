@@ -1,5 +1,7 @@
 package br.com.rpx.pactumapi.adapter.in.web;
 
+import br.com.rpx.pactumapi.DespesasDeTeste;
+import br.com.rpx.pactumapi.config.ClockConfig;
 import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
 import br.com.rpx.pactumapi.domain.exception.ContaRecorrenteNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -51,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(value = ContaRecorrenteController.class, excludeAutoConfiguration = SecurityAutoConfiguration.class)
+@Import(ClockConfig.class)
 class ContaRecorrenteControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -190,7 +194,7 @@ class ContaRecorrenteControllerTest {
 
     @Test
     void deve_retornar200_com_despesas_geradas_ao_chamar_gerar() throws Exception {
-        Despesa gerada = new Despesa(UUID.randomUUID(), "Financiamento do Carro", new BigDecimal("1335.50"),
+        Despesa gerada = DespesasDeTeste.despesa(UUID.randomUUID(), "Financiamento do Carro", new BigDecimal("1335.50"),
                 StatusDespesa.PENDENTE, YearMonth.of(2026, 8), CategoriaDespesa.FINANCIAMENTO, USUARIO_ID, ID);
         when(gerarLancamentosUseCase.gerar(eq(YearMonth.of(2026, 8)), any())).thenReturn(List.of(gerada));
 
@@ -213,7 +217,7 @@ class ContaRecorrenteControllerTest {
 
     @Test
     void deve_retornar200_com_despesas_geradas_ao_chamar_gerar_todos() throws Exception {
-        Despesa gerada = new Despesa(UUID.randomUUID(), "Financiamento do Carro", new BigDecimal("1335.50"),
+        Despesa gerada = DespesasDeTeste.despesa(UUID.randomUUID(), "Financiamento do Carro", new BigDecimal("1335.50"),
                 StatusDespesa.PENDENTE, YearMonth.of(2026, 8), CategoriaDespesa.FINANCIAMENTO, USUARIO_ID, ID);
         when(gerarLoteLancamentosUseCase.gerarTodos(eq(ID), any())).thenReturn(List.of(gerada));
 

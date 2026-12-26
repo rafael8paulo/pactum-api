@@ -2,6 +2,7 @@ package br.com.rpx.pactumapi.domain.service;
 
 import br.com.rpx.pactumapi.config.UseCase;
 import br.com.rpx.pactumapi.domain.model.AlertaMeta;
+import br.com.rpx.pactumapi.domain.model.AvisoDeVencimentos;
 import br.com.rpx.pactumapi.domain.model.MetaEconomia;
 import br.com.rpx.pactumapi.domain.model.RegistroAlerta;
 import br.com.rpx.pactumapi.domain.model.ResumoMensal;
@@ -32,6 +33,7 @@ public class AlertasDeMetaService implements ConsultarAlertasDevidosUseCase, Reg
     private final RegistroAlertaPort registroPort;
     private final BuscarMetaEconomiaPort buscarMetaPort;
     private final ConsultarResumoMensalUseCase resumoMensalUseCase;
+    private final AvisoDeVencimentosService avisoDeVencimentos;
     private final Clock clock;
 
     @Override
@@ -46,6 +48,16 @@ public class AlertasDeMetaService implements ConsultarAlertasDevidosUseCase, Reg
                         .flatMap(Optional::stream)
                         .toList())
                 .orElseGet(List::of);
+    }
+
+    @Override
+    public Optional<AvisoDeVencimentos> vencimentosDevidos(UUID usuarioId) {
+        return vinculoPort.buscarPorUsuario(usuarioId).flatMap(avisoDeVencimentos::devidos);
+    }
+
+    @Override
+    public void registrarEnvio(AvisoDeVencimentos aviso) {
+        avisoDeVencimentos.registrarEnvio(aviso);
     }
 
     @Override
