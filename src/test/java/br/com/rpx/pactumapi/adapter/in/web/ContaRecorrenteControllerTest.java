@@ -10,6 +10,7 @@ import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.FrequenciaCobranca;
 import br.com.rpx.pactumapi.domain.model.HistoricoValorContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.ProximaCobranca;
+import br.com.rpx.pactumapi.domain.model.ProximasCobrancas;
 import br.com.rpx.pactumapi.domain.model.ResumoContasRecorrentes;
 import br.com.rpx.pactumapi.domain.model.StatusContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -278,11 +279,44 @@ class ContaRecorrenteControllerTest {
     @Test
     void deve_retornar200_com_proximas_cobrancas() throws Exception {
         ProximaCobranca proxima = new ProximaCobranca(CONTA, LocalDate.of(2026, 1, 15));
-        when(consultarProximasCobrancasUseCase.consultar(eq(7), any())).thenReturn(List.of(proxima));
+        when(consultarProximasCobrancasUseCase.consultar(eq(7), any()))
+                .thenReturn(new ProximasCobrancas(List.of(proxima)));
 
         mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proximasCobrancas[0].contaRecorrenteId").value(ID.toString()));
+                .andExpect(jsonPath("$.proximasCobrancas[0].contaRecorrenteId").value(ID.toString()))
+                .andExpect(jsonPath("$.proximasCobrancas[0].proximaCobranca").value("2026-01-15"))
+                .andExpect(jsonPath("$.quantidade").value(1))
+                .andExpect(jsonPath("$.total").value(1335.50));
+    }
+
+    @Test
+    void deve_retornar200_com_quantidade_e_total_zero_quando_nao_ha_cobrancas() throws Exception {
+        when(consultarProximasCobrancasUseCase.consultar(eq(30), any()))
+                .thenReturn(new ProximasCobrancas(List.of()));
+
+        mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", "30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proximasCobrancas").isEmpty())
+                .andExpect(jsonPath("$.quantidade").value(0))
+                .andExpect(jsonPath("$.total").value(0.00));
+    }
+
+    @Test
+    void deve_retornar422_quando_dias_fora_de_1_a_366() throws Exception {
+        for (String dias : List.of("0", "367")) {
+            mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", dias))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.status").value(422))
+                    .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("dias: ")));
+        }
+    }
+
+    @Test
+    void deve_retornar400_quando_dias_nao_e_inteiro() throws Exception {
+        mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", "sete"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Parâmetro inválido: dias"));
     }
 
     @Test
