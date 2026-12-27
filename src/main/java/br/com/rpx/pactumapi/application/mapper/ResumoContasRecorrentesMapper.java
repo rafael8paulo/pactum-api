@@ -7,7 +7,7 @@ import br.com.rpx.pactumapi.application.dto.response.ProximaCobrancaResponse;
 import br.com.rpx.pactumapi.application.dto.response.ResumoContasRecorrentesResponse;
 import br.com.rpx.pactumapi.application.dto.response.TotalPorFormaPagamentoResponse;
 import br.com.rpx.pactumapi.domain.model.HistoricoValorContaRecorrente;
-import br.com.rpx.pactumapi.domain.model.ProximaCobranca;
+import br.com.rpx.pactumapi.domain.model.ProximasCobrancas;
 import br.com.rpx.pactumapi.domain.model.ResumoContasRecorrentes;
 
 import java.util.List;
@@ -24,8 +24,8 @@ public class ResumoContasRecorrentesMapper {
         return new ResumoContasRecorrentesResponse(resumo.totalMensalRecorrente(), porFormaPagamento);
     }
 
-    public static ListaProximasCobrancasResponse toListResponse(List<ProximaCobranca> proximasCobrancas) {
-        List<ProximaCobrancaResponse> itens = proximasCobrancas.stream()
+    public static ListaProximasCobrancasResponse toListResponse(ProximasCobrancas proximasCobrancas) {
+        List<ProximaCobrancaResponse> itens = proximasCobrancas.itens().stream()
                 .map(proxima -> new ProximaCobrancaResponse(
                         proxima.contaRecorrente().id(),
                         proxima.contaRecorrente().descricao(),
@@ -33,7 +33,8 @@ public class ResumoContasRecorrentesMapper {
                         proxima.contaRecorrente().formaPagamentoId(),
                         proxima.data()))
                 .toList();
-        return new ListaProximasCobrancasResponse(itens);
+        return new ListaProximasCobrancasResponse(
+                itens, proximasCobrancas.quantidade(), proximasCobrancas.total());
     }
 
     public static ListaHistoricoValorResponse toHistoricoResponse(List<HistoricoValorContaRecorrente> historico) {

@@ -1,7 +1,6 @@
 package br.com.rpx.pactumapi.adapter.in.web;
 
 import br.com.rpx.pactumapi.DespesasDeTeste;
-import br.com.rpx.pactumapi.config.ClockConfig;
 import br.com.rpx.pactumapi.config.security.UsuarioAutenticadoResolver;
 import br.com.rpx.pactumapi.domain.exception.ContaRecorrenteNaoEncontradaException;
 import br.com.rpx.pactumapi.domain.model.CategoriaDespesa;
@@ -10,6 +9,7 @@ import br.com.rpx.pactumapi.domain.model.Despesa;
 import br.com.rpx.pactumapi.domain.model.FrequenciaCobranca;
 import br.com.rpx.pactumapi.domain.model.HistoricoValorContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.ProximaCobranca;
+import br.com.rpx.pactumapi.domain.model.ProximasCobrancas;
 import br.com.rpx.pactumapi.domain.model.ResumoContasRecorrentes;
 import br.com.rpx.pactumapi.domain.model.StatusContaRecorrente;
 import br.com.rpx.pactumapi.domain.model.StatusDespesa;
@@ -30,14 +30,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,8 +58,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(value = ContaRecorrenteController.class, excludeAutoConfiguration = SecurityAutoConfiguration.class)
-@Import(ClockConfig.class)
 class ContaRecorrenteControllerTest {
+
+    // 02:00 UTC de 11/04 ainda é 10/04 em São Paulo
+    @TestConfiguration
+    static class RelogioFixo {
+        @Bean
+        Clock clock() {
+            return Clock.fixed(Instant.parse("2026-04-11T02:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+        }
+    }
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
@@ -276,13 +288,88 @@ class ContaRecorrenteControllerTest {
     }
 
     @Test
+    void deve_calcular_proxima_cobranca_com_a_data_de_sao_paulo_quando_cadastra() throws Exception {
+        when(cadastrarUseCase.cadastrar(any(), any())).thenReturn(CONTA);
+
+        mockMvc.perform(post("/api/v1/contas-recorrentes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PAYLOAD_VALIDO))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.proximaCobranca").value("2026-04-10"));
+    }
+
+    @Test
+    void deve_calcular_proxima_cobranca_com_a_data_de_sao_paulo_quando_lista() throws Exception {
+        when(listarUseCase.listar(any(), any())).thenReturn(List.of(CONTA));
+
+        mockMvc.perform(get("/api/v1/contas-recorrentes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contasRecorrentes[0].proximaCobranca").value("2026-04-10"));
+    }
+
+    @Test
+    void deve_calcular_proxima_cobranca_com_a_data_de_sao_paulo_quando_edita() throws Exception {
+        when(editarUseCase.editar(eq(ID), any(), any())).thenReturn(CONTA);
+
+        mockMvc.perform(put("/api/v1/contas-recorrentes/{id}", ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PAYLOAD_VALIDO))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proximaCobranca").value("2026-04-10"));
+    }
+
+    @Test
+    void deve_calcular_proxima_cobranca_com_a_data_de_sao_paulo_quando_troca_status() throws Exception {
+        when(atualizarStatusUseCase.atualizar(eq(ID), any(), any())).thenReturn(CONTA);
+
+        mockMvc.perform(patch("/api/v1/contas-recorrentes/{id}/status", ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ATIVA\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proximaCobranca").value("2026-04-10"));
+    }
+
+    @Test
     void deve_retornar200_com_proximas_cobrancas() throws Exception {
         ProximaCobranca proxima = new ProximaCobranca(CONTA, LocalDate.of(2026, 1, 15));
-        when(consultarProximasCobrancasUseCase.consultar(eq(7), any())).thenReturn(List.of(proxima));
+        when(consultarProximasCobrancasUseCase.consultar(eq(7), any()))
+                .thenReturn(new ProximasCobrancas(List.of(proxima)));
 
         mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proximasCobrancas[0].contaRecorrenteId").value(ID.toString()));
+                .andExpect(jsonPath("$.proximasCobrancas[0].contaRecorrenteId").value(ID.toString()))
+                .andExpect(jsonPath("$.proximasCobrancas[0].proximaCobranca").value("2026-01-15"))
+                .andExpect(jsonPath("$.quantidade").value(1))
+                .andExpect(jsonPath("$.total").value(1335.50));
+    }
+
+    @Test
+    void deve_retornar200_com_quantidade_e_total_zero_quando_nao_ha_cobrancas() throws Exception {
+        when(consultarProximasCobrancasUseCase.consultar(eq(30), any()))
+                .thenReturn(new ProximasCobrancas(List.of()));
+
+        mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", "30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.proximasCobrancas").isEmpty())
+                .andExpect(jsonPath("$.quantidade").value(0))
+                .andExpect(jsonPath("$.total").value(0.00));
+    }
+
+    @Test
+    void deve_retornar422_quando_dias_fora_de_1_a_366() throws Exception {
+        for (String dias : List.of("0", "367")) {
+            mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", dias))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.status").value(422))
+                    .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("dias: ")));
+        }
+    }
+
+    @Test
+    void deve_retornar400_quando_dias_nao_e_inteiro() throws Exception {
+        mockMvc.perform(get("/api/v1/contas-recorrentes/proximas-cobrancas").param("dias", "sete"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Parâmetro inválido: dias"));
     }
 
     @Test

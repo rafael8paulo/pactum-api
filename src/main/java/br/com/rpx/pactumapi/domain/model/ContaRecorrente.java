@@ -6,8 +6,11 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public record ContaRecorrente(
         UUID id,
@@ -68,20 +71,37 @@ public record ContaRecorrente(
         if (status != StatusContaRecorrente.ATIVA) {
             return Optional.empty();
         }
-        LocalDate data = dataBaseCobranca;
-        while (data.isBefore(hoje)) {
-            data = avancar(data);
-        }
-        return Optional.of(data);
+        return datasDeCobrancaAPartirDe(hoje).findFirst();
     }
 
-    private LocalDate avancar(LocalDate data) {
+    /** Datas de cobrança no intervalo fechado, limitadas à competência de fim. */
+    public List<LocalDate> cobrancasEntre(LocalDate de, LocalDate ate) {
+        if (status != StatusContaRecorrente.ATIVA) {
+            return List.of();
+        }
+        return datasDeCobrancaAPartirDe(de)
+                .takeWhile(data -> !data.isAfter(ate) && !aposFimDaVigencia(data))
+                .toList();
+    }
+
+    private Stream<LocalDate> datasDeCobrancaAPartirDe(LocalDate de) {
+        return IntStream.iterate(0, ordem -> ordem + 1)
+                .mapToObj(this::dataDaCobranca)
+                .dropWhile(data -> data.isBefore(de));
+    }
+
+    // Parte sempre da data-base: somar sobre a data anterior perderia o dia (31/01, 28/02, 28/03).
+    private LocalDate dataDaCobranca(int ordem) {
         return switch (frequencia) {
-            case SEMANAL -> data.plusWeeks(1);
-            case MENSAL -> data.plusMonths(1);
-            case TRIMESTRAL -> data.plusMonths(3);
-            case ANUAL -> data.plusYears(1);
+            case SEMANAL -> dataBaseCobranca.plusWeeks(ordem);
+            case MENSAL -> dataBaseCobranca.plusMonths(ordem);
+            case TRIMESTRAL -> dataBaseCobranca.plusMonths(ordem * 3L);
+            case ANUAL -> dataBaseCobranca.plusYears(ordem);
         };
+    }
+
+    private boolean aposFimDaVigencia(LocalDate data) {
+        return competenciaFim != null && YearMonth.from(data).isAfter(competenciaFim);
     }
 
     public BigDecimal custoMensal() {
